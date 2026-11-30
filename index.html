@@ -3481,7 +3481,7 @@ function getMetaList(){
   var custom=(S.data.customDocs||[]).map(function(m){
     return {num:m.num,sheet:m.sheet,short:m.short,cat:co[m.cat]||m.cat,_origCat:m.cat,color:m.color||'7c5cff',count:0,term:m.term||'',subGroup:m.subGroup||'',_custom:true};
   });
-  var letterDocs=(S.data.letters_in||[]).filter(function(l){return l.groupCat;}).map(function(l){
+  var letterDocs=(S.data.letters_in||[]).filter(function(l){return l.groupCat&&!isLetterArchived(l);}).map(function(l){
     return {num:'letter_'+l.id,sheet:l.subject||l.number||'Ирсэн бичиг',short:l.docType||'',cat:co[l.groupCat]||l.groupCat,_origCat:l.groupCat,color:'0EA5E9',count:0,term:'',subGroup:l.subGroup||'',_custom:false,_letter:true,_letterId:l.id,date:l.date||''};
   });
   return builtin.concat(custom).concat(letterDocs);
@@ -6708,8 +6708,13 @@ function archiveYearEvents(){
   if(!confirm('Одоогийн идэвхтэй '+active.length+' үйл явдлыг БҮГДИЙГ архивлах уу?\n\nУСТГАГДАХГҮЙ — "Архивласныг харуулах" товчоор хэзээ ч буцаж харах боломжтой. Үйл явдлын жагсаалт цэвэрлэгдэж, шинээр хоосноос эхэлнэ.'))return;
   var now=new Date().toISOString();
   active.forEach(function(e){ e.archived=true; e.archivedAt=now; });
+  // v161: тухайн үед идэвхтэй байсан "Долоо хоногийн эх файл" (eventWeekFiles)-ийг ч мөн архивт
+  // оруулна — архивлагдаж буй үйл явдлуудын эх сурвалж тул хамт нуугдах ёстой гэдгийг хэрэглэгч заасан.
+  var wfArchivedBefore={}; var wfArchived=S.data.eventWeekFilesArchived||(S.data.eventWeekFilesArchived={});
+  Object.keys(S.data.eventWeekFiles||{}).forEach(function(wd){ wfArchivedBefore[wd]=!!wfArchived[wd]; wfArchived[wd]=true; });
   if(saveData()===false){
     active.forEach(function(e){ delete e.archived; delete e.archivedAt; });
+    Object.keys(wfArchivedBefore).forEach(function(wd){ if(!wfArchivedBefore[wd])delete wfArchived[wd]; });
     showToast('Архивлагдсангүй — хадгалалт амжилтгүй боллоо (хуудсаа F5 товчлуураар шинэчилнэ үү)','var(--text-danger)');
     render();
     return;
@@ -6724,15 +6729,19 @@ function toggleEvShowArchived(){
 function eventWeekFilesPanelHtml(){
   if(!canFullyEditItem())return'';
   var files=S.data.eventWeekFiles||{};
-  var dates=Object.keys(files).sort().reverse();
+  var wfArchived=S.data.eventWeekFilesArchived||{};
+  // v161: "Үйл явдал"-ыг архивлахад (archiveYearEvents) тухайн үеийн Долоо хоногийн эх файлыг ч мөн
+  // архивт оруулдаг болсон тул энд ижил S.evShowArchived сэлгүүрээр шүүнэ — хуудасны "Архивлах" нэг товч
+  // дарахад үйл явдал, эх файл хоёулаа хамт нуугдана гэдгийг хэрэглэгч шаардсан.
+  var dates=Object.keys(files).filter(function(wd){return S.evShowArchived?!!wfArchived[wd]:!wfArchived[wd];}).sort().reverse();
   var curYear=String(new Date().getFullYear());
-  var addForm='<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px">'
+  var addForm=S.evShowArchived?'':('<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px">'
     +'<input type="date" id="ev_wf_date" style="font-size:12.5px;padding:6px 8px;border-radius:6px;border:.5px solid var(--border);background:var(--bg-inset);color:var(--text)" title="Файлын нэрнээс огноо олдохгүй бол энэ огноог ашиглана">'
     +'<label class="btn btn-p" style="background:#059669;cursor:pointer;font-size:12.5px;padding:6px 12px;color:#fff"><i class="ti ti-file-upload"></i>Долоо хоногийн файл нэмэх<input type="file" multiple accept=".docx,.pdf,.txt" style="display:none" onchange="addEventWeekFiles(this)"></label>'
     +'<span style="font-size:11.5px;color:var(--text-dim)">Файлын нэрэнд огноо (жиш. 2026.07.20) байвал автоматаар танина, үгүй бол зүүн талын огноог ашиглана. Олон файлыг нэг дор сонгож болно.</span>'
-    +'</div>';
-  var headerHtml='<div style="font-size:13px;font-weight:500;margin-bottom:8px"><i class="ti ti-folder-open" style="margin-right:5px;color:var(--tint-cyan-border)"></i>Долоо хоногийн эх файл</div>';
-  if(!dates.length)return '<div class="card" style="margin-bottom:14px">'+headerHtml+addForm+'<p style="font-size:12px;color:var(--text-dim)">Одоогоор эх файл нэмээгүй байна.</p></div>';
+    +'</div>');
+  var headerHtml='<div style="font-size:13px;font-weight:500;margin-bottom:8px"><i class="ti ti-folder-open" style="margin-right:5px;color:var(--tint-cyan-border)"></i>Долоо хоногийн эх файл'+(S.evShowArchived?' <span class="bdg" style="font-size:11px;vertical-align:middle;background:var(--border-row);color:var(--text-muted);margin-left:6px">Архив</span>':'')+'</div>';
+  if(!dates.length)return '<div class="card" style="margin-bottom:14px">'+headerHtml+addForm+'<p style="font-size:12px;color:var(--text-dim)">'+(S.evShowArchived?'Архивлагдсан эх файл алга.':'Одоогоор идэвхтэй эх файл алга.')+'</p></div>';
   var byYear={};
   dates.forEach(function(wd){ var y=wd.slice(0,4)||'—'; if(!byYear[y])byYear[y]=[]; byYear[y].push(wd); });
   var years=Object.keys(byYear).sort().reverse();
