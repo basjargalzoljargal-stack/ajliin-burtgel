@@ -270,6 +270,8 @@ nav{width:210px;background:var(--nav-bg);display:flex;flex-direction:column;flex
 .nb i{font-size:15px;color:var(--nav-icon-dim);flex-shrink:0}
 .nb.active i{color:inherit}
 .nc{font-size:10px;background:var(--nav-chip-bg);color:var(--nav-chip-text);padding:1px 6px;border-radius:10px;margin-left:auto}
+.nav-sep{font-size:10px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--nav-desc);padding:12px 10px 3px;user-select:none}
+.nav-sep:first-child{padding-top:2px}
 .nf{padding:10px 16px 14px;border-top:.5px solid var(--nav-hd-border)}
 .nf-txt{font-size:11px;color:var(--nav-desc);margin-bottom:6px}
 .nf-btn{width:100%;text-align:left;background:transparent;border:.5px solid var(--nav-border);color:var(--nav-text-dim);border-radius:6px;padding:5px 8px;cursor:pointer;font-size:11px;font-family:inherit}
@@ -510,19 +512,19 @@ function initTheme(){
 const NAVS=[
   {id:'dashboard',label:'Нүүр хуудас',icon:'ti-layout-dashboard',color:'var(--brand-dashboard)'},
   {id:'calendar',label:'Хуанли',icon:'ti-calendar',color:'var(--tint-cyan-border)'},
-  {id:'letters_in',label:'Ирсэн бичиг',icon:'ti-inbox',color:'var(--brand-letters)'},
-  {id:'planmon',label:'Төлөвлөгөөний хяналт',icon:'ti-list-check',color:'var(--brand-planmon)'},
-  {id:'kanban',label:'Kanban самбар',icon:'ti-layout-kanban',color:'var(--accent-indigo)'},
-  {id:'biyelelt',label:'Ажлын биелэлт',icon:'ti-clipboard-check',color:'var(--accent-cyan)'},
-  {id:'reportfill',label:'Тайлан',icon:'ti-report',color:'var(--accent-cyan)'},
-  {id:'events',label:'Үйл явдал',icon:'ti-calendar-stats',color:'var(--text-warn)'},
-  {id:'summary',label:'Дүгнэлт',icon:'ti-chart-bar',color:'var(--brand-summary)'},
-  {id:'ai',label:'AI Туслах',icon:'ti-robot',color:'var(--brand-ai)'},
-  {id:'archive',label:'Архив',icon:'ti-archive',color:'var(--text-muted)'},
-  {id:'sendmon',label:'Илгээх хяналт',icon:'ti-send',color:'var(--text-warn2)'},
-  {id:'files',label:'Файл',icon:'ti-folder',color:'var(--accent-cyan)'},
-  {id:'workgroups',label:'Ажлын хэсэг',icon:'ti-users-group',color:'var(--accent-indigo)'},
-  {id:'lawlib',label:'Хууль, журам',icon:'ti-scale',color:'var(--brand-lawlib)'},
+  {id:'letters_in',label:'Ирсэн бичиг',icon:'ti-inbox',color:'var(--brand-letters)',group:'Бичиг, төлөвлөгөө'},
+  {id:'planmon',label:'Төлөвлөгөөний хяналт',icon:'ti-list-check',color:'var(--brand-planmon)',group:'Бичиг, төлөвлөгөө'},
+  {id:'sendmon',label:'Илгээх хяналт',icon:'ti-send',color:'var(--text-warn2)',group:'Бичиг, төлөвлөгөө'},
+  {id:'archive',label:'Архив',icon:'ti-archive',color:'var(--text-muted)',group:'Бичиг, төлөвлөгөө'},
+  {id:'biyelelt',label:'Ажлын биелэлт',icon:'ti-clipboard-check',color:'var(--accent-cyan)',group:'Тайлан, дүн шинжилгээ'},
+  {id:'reportfill',label:'Тайлан',icon:'ti-report',color:'var(--accent-cyan)',group:'Тайлан, дүн шинжилгээ'},
+  {id:'summary',label:'Дүгнэлт',icon:'ti-chart-bar',color:'var(--brand-summary)',group:'Тайлан, дүн шинжилгээ'},
+  {id:'events',label:'Үйл явдал',icon:'ti-calendar-stats',color:'var(--text-warn)',group:'Тайлан, дүн шинжилгээ'},
+  {id:'kanban',label:'Kanban самбар',icon:'ti-layout-kanban',color:'var(--accent-indigo)',group:'Тайлан, дүн шинжилгээ'},
+  {id:'ai',label:'AI Туслах',icon:'ti-robot',color:'var(--brand-ai)',group:'Тайлан, дүн шинжилгээ'},
+  {id:'files',label:'Файл',icon:'ti-folder',color:'var(--accent-cyan)',group:'Нөөц'},
+  {id:'workgroups',label:'Ажлын хэсэг',icon:'ti-users-group',color:'var(--accent-indigo)',group:'Нөөц'},
+  {id:'lawlib',label:'Хууль, журам',icon:'ti-scale',color:'var(--brand-lawlib)',group:'Нөөц'},
   {id:'admin',label:'Админ',icon:'ti-settings',color:'var(--text-danger)'},
 ];
 const NC={dashboard:'var(--brand-dashboard)',calendar:'var(--tint-cyan-border)',letters_in:'var(--brand-letters)',events:'var(--text-warn)',planmon:'var(--brand-planmon)',ai:'var(--brand-ai)',summary:'var(--brand-summary)',admin:'var(--text-danger)'};
@@ -6322,15 +6324,21 @@ function renderNav(){
   var _me=staffById(Number(S.currentUser));
   document.getElementById('nav-user').textContent=_me?_me.name:'';
   document.getElementById('nav-total').textContent='Нийт: '+Object.values(S.data).flat().length+' бүртгэл';
+  var _navPrevGroup=null;
   document.getElementById('nav-items').innerHTML=NAVS.filter(function(n){return (n.id!=='admin'||canSeeAdminTab())&&(n.id!=='sendmon'||canFullyEditItem());}).map(n=>{
+    // v157: холбоотой табуудыг (Бичиг/төлөвлөгөө, Тайлан/дүн шинжилгээ, Нөөц) жижиг гарчигтай бүлэг болгон
+    // цэгцэлж, нүсэр харагдахыг багасгав — n.group солигдох бүрт шинэ гарчиг шигтгэнэ, бусад логик хэвээр.
+    var _sep='';
+    if(n.group&&n.group!==_navPrevGroup){ _sep='<div class="nav-sep">'+esc(n.group)+'</div>'; }
+    if(n.group)_navPrevGroup=n.group;
     // "Ажлын биелэлт" таб нь одоо энэ апп доторх хуудсыг харуулахгүй, харин өдөр тутам болон 7 хоногийн
     // биелэлт нэгтгэдэг тусдаа, огт өөрчлөгдөөгүй системийг (weekly-report) шинэ цонхонд шууд нээдэг болов.
     if(n.id==='biyelelt'){
-      return '<button class="nb" onclick="window.open(\'https://basjargalzoljargal-stack.github.io/weekly-report/\',\'_blank\')" title="Өдөр тутам болон 7 хоногийн биелэлт нэгтгэдэг тусдаа систем рүү шинэ цонхонд орно"><i class="ti '+n.icon+'" style="color:var(--nav-icon-dim)"></i>'+n.label+' ↗</button>';
+      return _sep+'<button class="nb" onclick="window.open(\'https://basjargalzoljargal-stack.github.io/weekly-report/\',\'_blank\')" title="Өдөр тутам болон 7 хоногийн биелэлт нэгтгэдэг тусдаа систем рүү шинэ цонхонд орно"><i class="ti '+n.icon+'" style="color:var(--nav-icon-dim)"></i>'+n.label+' ↗</button>';
     }
     const cntNum=n.id==='dashboard'?(getMyPendingFeedbackRequests().length+getMyFeedbackResponseUpdates().length):n.id==='reportfill'?(myReportWorkItems().filter(function(it){return !it.fulfillment;}).length+pendingConsolidateCountTotal()+reviewableItems().length):n.id==='letters_in'?(S.data.letters_in||[]).filter(function(it){return !isLetterArchived(it)&&!isLetterRecurring(it)&&!isLetterCategorized(it);}).length:n.id==='archive'?0:n.id==='workgroups'?activeWorkGroups().length:n.id==='lawlib'?activeLawlibCount():(S.data[n.id]?S.data[n.id].length:0);
     const cnt=cntNum>0?'<span class="nc">'+cntNum+'</span>':'';
-    return'<button class="nb'+(S.tab===n.id?' active':'')+'" onclick="setTab(\''+n.id+'\')"><i class="ti '+n.icon+'" style="color:'+(S.tab===n.id?n.color:'var(--nav-icon-dim)')+'"></i>'+n.label+cnt+'</button>';
+    return _sep+'<button class="nb'+(S.tab===n.id?' active':'')+'" onclick="setTab(\''+n.id+'\')"><i class="ti '+n.icon+'" style="color:'+(S.tab===n.id?n.color:'var(--nav-icon-dim)')+'"></i>'+n.label+cnt+'</button>';
   }).join('');
   var ub=document.getElementById('undo-btn');
   if(ub){
@@ -6727,7 +6735,7 @@ function renderList(){
 
   const formHtml=(S.showForm&&S.formTab===S.tab)?`<div class="form-box"><h3 style="font-size:14px;font-weight:500;margin-bottom:14px">${S.editId?'✏️ '+sec.title+' засварлах':'Шинэ '+sec.title.toLowerCase()+' нэмэх'}</h3><div class="fg">${buildForm(FIELDS[S.tab],S.form)}</div><div class="fb"><button class="btn btn-p" onclick="addItem()"><i class="ti ti-device-floppy"></i>${S.editId?'Засвар хадгалах':'Хадгалах'}</button>${S.tab==='reports'?'<button class="btn" style="background:var(--text-warn);color:white" onclick="S.showEvPicker=true;render()"><i class="ti ti-calendar-stats"></i>Үйл явдлаас татах</button>':''}<button class="btn btn-g" onclick="toggleForm()">Болих</button></div></div>`:'';
 
-  const emptyHtml=`<div class="empty"><i class="ti ti-database-off"></i><p style="font-size:14px">Одоогоор ${sec.title.toLowerCase()} байхгүй байна</p></div>`;
+  const emptyHtml=S.tab==='letters_in'?`<div class="empty"><i class="ti ti-check"></i><p style="font-size:14px">Бүх ирсэн бичиг цэгцлэгдсэн байна ✓</p><p style="font-size:12px;margin-top:4px">Бүлэг сонгогдсон бичгүүдийг "Төлөвлөгөөний хяналт" таб-аас, архивлагдсаныг "Архив" таб-аас хайна уу.</p></div>`:`<div class="empty"><i class="ti ti-database-off"></i><p style="font-size:14px">Одоогоор ${sec.title.toLowerCase()} байхгүй байна</p></div>`;
 
   const pgKey='list_'+S.tab;
   const reversedAll=[...displayItems].reverse();
@@ -6776,9 +6784,13 @@ function renderList(){
 
   const groupChipsHtml=S.tab==='events'?eventsGroupChipsHtml():'';
   const evNoteHtml=S.tab==='events'?'<p style="font-size:12px;color:var(--text-dim);margin:-4px 0 12px">Энд байгууллагад БОЛСОН зүйлсийг (сургалт, санал хүргүүлсэн, ажлын хэсэг г.м.) он цагийн дарааллаар тэмдэглэнэ — "Илгээх хяналт" таб бол эсрэгээр бид ЮУ явуулах ёстойгоо хянадаг тусдаа хэсэг.</p>':'';
+  // v157: "Ирсэн бичиг" таб Бүлэг сонгогдмогц (Төлөвлөгөөний хяналт руу шилждэг тул) хоосон харагдах нь
+  // элбэг тохиолдол — энэ зохион байгуулалтыг тайлбарлаагүй л бол "бичиг минь алга болсон уу" гэж
+  // ойлгогдоход хүргэдэг байсан тул тодорхой тайлбар мөр нэмэв (events табын загвартай адил хэв маяг).
+  const linNoteHtml=S.tab==='letters_in'?'<p style="font-size:12px;color:var(--text-dim);margin:-4px 0 12px">Шинээр бүртгэсэн, Бүлэг (Төлөвлөгөө) ХАРААХАН сонгоогүй ирсэн бичиг эндээс харагдана. Бичигт Бүлэг сонгомогц тэр даруй "Төлөвлөгөөний хяналт" таб руу шилждэг (мөн бүрэн дуусаж Архивлагдсан эсвэл Тогтмол тайлан болсон бичиг ч харагдахгүй) — өөрөөр хэлбэл энэ таб хоосон байх нь алдаа биш, харин бүх бичиг цэгцлэгдсэн гэсэн үг.</p>':'';
   const evWeekFilesHtml=S.tab==='events'?eventWeekFilesPanelHtml():'';
   const evSearchHtml=S.tab==='events'?'<div style="margin-bottom:12px"><input type="text" placeholder="Хайх (гарчиг, агуулга, үр дүнгээр)..." value="'+esc(S.evSearch||'')+'" oninput="S.evSearch=this.value;render()" style="width:100%;max-width:380px;font-size:12.5px;padding:8px 10px;border-radius:8px;border:.5px solid var(--border);background:var(--bg-inset);color:var(--text)"></div>':'';
-  return`<div class="page"><div class="page-hd"><h2>${sec.title}</h2><div style="display:flex;gap:8px;flex-wrap:wrap">${aiTopBtn}${uploadBtn}<button class="btn btn-p" onclick="toggleForm()"><i class="ti ti-plus"></i>${addLabel}</button></div></div>${evNoteHtml}${evWeekFilesHtml}${groupChipsHtml}${evSearchHtml}${formHtml}${displayItems.length===0?emptyHtml:(pgBarHtml+listHtml+pgBarHtml)}</div>`;
+  return`<div class="page"><div class="page-hd"><h2>${sec.title}</h2><div style="display:flex;gap:8px;flex-wrap:wrap">${aiTopBtn}${uploadBtn}<button class="btn btn-p" onclick="toggleForm()"><i class="ti ti-plus"></i>${addLabel}</button></div></div>${evNoteHtml}${linNoteHtml}${evWeekFilesHtml}${groupChipsHtml}${evSearchHtml}${formHtml}${displayItems.length===0?emptyHtml:(pgBarHtml+listHtml+pgBarHtml)}</div>`;
 }
 
 function renderRecurring(){
@@ -9028,7 +9040,10 @@ function renderSendMonitor(){
     var cadSelHtml='<select onchange="setSendCadence('+jsq(m.num)+',this.value)" style="font-size:11.5px;padding:3px 5px;border-radius:6px;border:.5px solid var(--border);background:transparent;color:var(--text)">'
       +'<option value="">— Тохируулаагүй —</option>'
       +cadOptsAll.map(function(c){return '<option value="'+c+'"'+(t.cadence===c?' selected':'')+'>'+SEND_CADENCE_LABELS[c]+'</option>';}).join('')
-      +'</select>'+sendDueFieldsHtml(m.num,t,t.cadence)+sendOverrideFieldHtml(m.num,t,t.cadence)+sendCadenceSetAtFieldHtml(m.num,t,t.cadence);
+      // v157: "Тусгай" болон "Хянах эхлэл" гэсэн 2 нэмэлт огнооны талбарыг ховор хэрэглэдэг тул
+      // анхдагчаар нуу, "Нарийвчилсан" товч асаасан үед л харуулж мөрийн өндрийг багасгав —
+      // sendOverrideFieldHtml/sendCadenceSetAtFieldHtml-ийн логик, утга хэвээрээ, зөвхөн харагдац нуугдана.
+      +'</select>'+sendDueFieldsHtml(m.num,t,t.cadence)+(S.sendMonShowAdvanced?(sendOverrideFieldHtml(m.num,t,t.cadence)+sendCadenceSetAtFieldHtml(m.num,t,t.cadence)):'');
     var last=lastSendLogEntry(t);
     var lastHtml=last?(fmt(last.date)+(last.storageUrl?' <i class="ti ti-paperclip" style="font-size:11px;color:var(--accent-cyan2)"></i>':'')):'<span style="color:var(--text-dim)">—</span>';
     return '<tr>'
@@ -9051,6 +9066,7 @@ function renderSendMonitor(){
     +'<input value="'+esc(S.sendMonSearch||'')+'" placeholder="Нэрээр хайх..." oninput="S.sendMonSearch=this.value;render()" style="font-size:12px;padding:6px 10px;border-radius:8px;border:.5px solid var(--border);min-width:200px">'
     +'<select onchange="S.sendMonCadFilter=this.value;render()" style="font-size:12px;padding:6px 10px;border-radius:8px;border:.5px solid var(--border)">'+cadFilterOpts.map(function(o){return '<option value="'+o[0]+'"'+(cadFilter===o[0]?' selected':'')+'>'+o[1]+'</option>';}).join('')+'</select>'
     +'<button class="btn btn-g" onclick="downloadSendMonitorIcs()" style="font-size:12px;white-space:nowrap"><i class="ti ti-calendar-event" style="margin-right:4px"></i>Жилийн календарь татах (.ics)</button>'
+    +'<button class="btn'+(S.sendMonShowAdvanced?' btn-p':' btn-g')+'" onclick="S.sendMonShowAdvanced=!S.sendMonShowAdvanced;render()" style="font-size:12px;white-space:nowrap" title="\'Тусгай\' нэг удаагийн хугацаа болон \'Хянах эхлэл\' огноог мөр бүрт харуулах/нуух (ховор хэрэглэдэг тул анхдагчаар нуугдсан)"><i class="ti ti-settings" style="margin-right:4px"></i>Нарийвчилсан талбарууд</button>'
     +'</div>';
   var legend='<div style="display:flex;gap:14px;flex-wrap:wrap;margin-bottom:12px;font-size:11.5px;color:var(--text-muted)">'
     +'<span><i class="ti ti-circle-check" style="color:var(--text-success);margin-right:3px"></i>Энэ мөчлөгт явуулсан</span>'
