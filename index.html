@@ -4577,12 +4577,53 @@ function removeGazar(key){
   showToast('Газар устгагдлаа','var(--text-dim)');
   render();
 }
+function archivedSendmonKeys(){
+  var st=S.data.sendTracking||{};
+  return Object.keys(st).filter(function(k){
+    return k.indexOf('letter_')===0 && isLetterArchived(findLetter(k.slice(7)));
+  });
+}
+function cleanupArchivedSendmon(){
+  var toRemove=archivedSendmonKeys();
+  if(!toRemove.length){showToast('Архивлагдсан бичигт холбоотой илгээх хяналтын мөр алга','var(--text-dim)');return;}
+  var typed=prompt('Архивлагдсан '+toRemove.length+' бичгийн Илгээх хяналтын түүхийг (явуулсан огноо, хавтсан файлын жагсаалт) БҮРМӨСӨН УСТГАНА. Буцаах боломжгүй. Устгахын өмнө автоматаар нөөц авагдана.\n\nБаталгаажуулахын тулд доорх хоосон мөрөнд том үсгээр "УСТГАХ" гэж бичнэ үү:');
+  if(typed!=='УСТГАХ'){ if(typed!==null) showToast('Устгаагүй — баталгаажуулах үг таарсангүй','var(--text-warn)'); return; }
+  saveDataBackup();
+  var st=S.data.sendTracking;
+  toRemove.forEach(function(k){ delete st[k]; });
+  if(saveData()===false){showToast('Хадгалалт амжилтгүй боллоо — хуудсаа F5 товчлуураар шинэчилнэ үү','var(--text-danger)');return;}
+  showToast(toRemove.length+' илгээх хяналтын мөр бүрмөсөн устгагдлаа ✓','#059669');
+  render();
+}
+function purgeArchivedEvents(){
+  var all=S.data.events||[];
+  var keepCount=all.filter(function(e){return !e.archived;}).length;
+  var removeCount=all.length-keepCount;
+  if(!removeCount){showToast('Архивлагдсан үйл явдал алга','var(--text-dim)');return;}
+  var typed=prompt('Архивлагдсан '+removeCount+' үйл явдлыг БҮРМӨСӨН УСТГАНА. Буцаах боломжгүй. Устгахын өмнө автоматаар нөөц авагдана.\n\nБаталгаажуулахын тулд доорх хоосон мөрөнд том үсгээр "УСТГАХ" гэж бичнэ үү:');
+  if(typed!=='УСТГАХ'){ if(typed!==null) showToast('Устгаагүй — баталгаажуулах үг таарсангүй','var(--text-warn)'); return; }
+  saveDataBackup();
+  var before=S.data.events;
+  S.data.events=all.filter(function(e){return !e.archived;});
+  if(saveData()===false){ S.data.events=before; showToast('Хадгалалт амжилтгүй боллоо — хуудсаа F5 товчлуураар шинэчилнэ үү','var(--text-danger)'); return; }
+  showToast(removeCount+' үйл явдал бүрмөсөн устгагдлаа ✓','#059669');
+  render();
+}
 function dangerZoneAdminHtml(){
   var legacyCount=(S.data.legacyItems||[]).length;
   var docCount=getMetaList().length;
+  var archSendmonCount=archivedSendmonKeys().length;
+  var archEventsCount=(S.data.events||[]).filter(function(e){return e.archived;}).length;
   var bk=getDataBackupInfo();
   var restoreBtn=bk?'<button class="btn btn-g" style="margin-top:10px" onclick="restoreDataBackup()"><i class="ti ti-history"></i>Сүүлийн нөөцөөс сэргээх ('+esc(bk.whenLabel)+')</button>':'';
+  var purgeArchivedCard=(archSendmonCount||archEventsCount)?('<div class="card" style="border:.5px solid var(--border-danger);background:var(--tint-danger);margin-bottom:14px">'
+    +'<h3 style="font-size:14px;font-weight:500;margin-bottom:6px;color:var(--text-danger)"><i class="ti ti-archive" style="margin-right:6px"></i>Архивласан мэдээллийг бүрмөсөн устгах</h3>'
+    +'<p style="font-size:12.5px;color:var(--text-muted);margin-bottom:12px">Архив гэдэг нь анхдагчаар зөвхөн "нуух" (сэргээж болно) гэсэн утгатай тул архивласан бичиг, үйл явдал өгөгдлийн санд хадгалагдсаар байдаг. Доорх 2 товч тус тусдаа, зөвхөн АЛЬ ХЭДИЙН архивлагдсан зүйлийг бүрмөсөн, буцаах боломжгүйгээр устгана — идэвхтэй (архивлаагүй) мэдээлэлд хамаарахгүй. Устгахын өмнө автоматаар нөөц авагдана.</p>'
+    +(archSendmonCount?'<button class="btn" style="background:var(--danger-solid);color:white;margin-right:8px" onclick="cleanupArchivedSendmon()"><i class="ti ti-trash"></i>Архивласан бичгийн Илгээх хяналтын түүхийг устгах ('+archSendmonCount+')</button>':'')
+    +(archEventsCount?'<button class="btn" style="background:var(--danger-solid);color:white" onclick="purgeArchivedEvents()"><i class="ti ti-trash"></i>Архивласан үйл явдлыг устгах ('+archEventsCount+')</button>':'')
+    +'</div>'):'';
   return '<div class="page" style="margin-top:24px"><div class="page-hd"><h2 style="color:var(--text-danger)">Админ — Аюултай бүс</h2></div>'
+    +purgeArchivedCard
     +'<div class="card" style="border:.5px solid var(--border-danger);background:var(--tint-danger);margin-bottom:14px">'
     +'<h3 style="font-size:14px;font-weight:500;margin-bottom:6px;color:var(--text-danger)"><i class="ti ti-list-check" style="margin-right:6px"></i>228 төлөвлөгөөний заалтыг устгаж, шинээр өөрөө оруулах</h3>'
     +'<p style="font-size:12.5px;color:var(--text-muted);margin-bottom:12px">Урьдчилан ачаалагдсан ('+legacyCount+' ширхэг) төлөвлөгөөний заалт, тэдгээрийн хуваарилалт/биелэлтийг л устгана. Баримт бичгийн жагсаалт (Нүүр хуудасны "Бүлгээр" харагдац дахь бүлэг/баримт бичгийн нэрс) хэвээр үлдэнэ — тэдгээрийг дараах картаар устгана. Устгахын өмнө автоматаар нөөц авагдана — доорх товчоор буцааж сэргээж болно.</p>'
