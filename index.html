@@ -6336,7 +6336,7 @@ function renderNav(){
     if(n.id==='biyelelt'){
       return _sep+'<button class="nb" onclick="window.open(\'https://basjargalzoljargal-stack.github.io/weekly-report/\',\'_blank\')" title="Өдөр тутам болон 7 хоногийн биелэлт нэгтгэдэг тусдаа систем рүү шинэ цонхонд орно"><i class="ti '+n.icon+'" style="color:var(--nav-icon-dim)"></i>'+n.label+' ↗</button>';
     }
-    const cntNum=n.id==='dashboard'?(getMyPendingFeedbackRequests().length+getMyFeedbackResponseUpdates().length):n.id==='reportfill'?(myReportWorkItems().filter(function(it){return !it.fulfillment;}).length+pendingConsolidateCountTotal()+reviewableItems().length):n.id==='letters_in'?(S.data.letters_in||[]).filter(function(it){return !isLetterArchived(it)&&!isLetterRecurring(it)&&!isLetterCategorized(it);}).length:n.id==='archive'?0:n.id==='workgroups'?activeWorkGroups().length:n.id==='lawlib'?activeLawlibCount():(S.data[n.id]?S.data[n.id].length:0);
+    const cntNum=n.id==='dashboard'?(getMyPendingFeedbackRequests().length+getMyFeedbackResponseUpdates().length):n.id==='reportfill'?(myReportWorkItems().filter(function(it){return !it.fulfillment;}).length+pendingConsolidateCountTotal()+reviewableItems().length):n.id==='letters_in'?(S.data.letters_in||[]).filter(function(it){return !isLetterArchived(it)&&!isLetterRecurring(it)&&!isLetterCategorized(it);}).length:n.id==='archive'?0:n.id==='workgroups'?activeWorkGroups().length:n.id==='lawlib'?activeLawlibCount():n.id==='events'?(S.data.events||[]).filter(function(it){return !it.archived;}).length:(S.data[n.id]?S.data[n.id].length:0);
     const cnt=cntNum>0?'<span class="nc">'+cntNum+'</span>':'';
     return _sep+'<button class="nb'+(S.tab===n.id?' active':'')+'" onclick="setTab(\''+n.id+'\')"><i class="ti '+n.icon+'" style="color:'+(S.tab===n.id?n.color:'var(--nav-icon-dim)')+'"></i>'+n.label+cnt+'</button>';
   }).join('');
@@ -6576,7 +6576,7 @@ function renderDashboard(){
 function eventsMonthKey(dateStr){ if(!dateStr) return ''; var d=new Date(dateStr); if(isNaN(d.getTime())) return ''; return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0'); }
 function eventsMonthLabel(key){ if(!key) return 'Огноогүй'; var p=key.split('-'); return p[0]+' оны '+MONTHS[parseInt(p[1])-1]; }
 function eventsGroupBuckets(){
-  var items=S.data.events||[];
+  var items=(S.data.events||[]).filter(function(it){return S.evShowArchived?!!it.archived:!it.archived;});
   var map={};
   items.forEach(function(it){
     var key = S.evGroupBy==='type' ? (it.type||'Бусад') : eventsMonthKey(it.date);
@@ -6593,7 +6593,7 @@ function setEvGroupBy(mode){ S.evGroupBy=mode; S.evGroupSel=''; render(); }
 function setEvGroupSel(key){ S.evGroupSel=key; render(); }
 function eventsGroupChipsHtml(){
   var buckets=eventsGroupBuckets();
-  var total=(S.data.events||[]).length;
+  var total=(S.data.events||[]).filter(function(it){return S.evShowArchived?!!it.archived:!it.archived;}).length;
   var modeToggle='<div style="display:flex;gap:4px;background:var(--border-row);border-radius:8px;padding:3px">'
     +'<button class="btn" style="background:'+(S.evGroupBy==='month'?'var(--bg-pill-active)':'transparent')+';box-shadow:'+(S.evGroupBy==='month'?'0 1px 2px rgba(0,0,0,.08)':'none')+';color:var(--text)" onclick="setEvGroupBy(\'month\')"><i class="ti ti-calendar"></i>Сараар</button>'
     +'<button class="btn" style="background:'+(S.evGroupBy==='type'?'var(--bg-pill-active)':'transparent')+';box-shadow:'+(S.evGroupBy==='type'?'0 1px 2px rgba(0,0,0,.08)':'none')+';color:var(--text)" onclick="setEvGroupBy(\'type\')"><i class="ti ti-tag"></i>Төрлөөр</button>'
@@ -6655,6 +6655,31 @@ function toggleEventVerified(id){
   e.verified=!e.verified;
   saveData();render();
 }
+// v158: Жил дуусахад идэвхтэй "Үйл явдал" жагсаалтыг цэвэрлэж, шинэ жилээ хоосон эхлэх хүсэлт (хэрэглэгч:
+// "2026 оны үйл явдлууд шүү, тэгээд архивлаад шинээр эхэлнэ 2027 оноос"). УСТГАХГҮЙ — зөвхөн archived=true
+// тэмдэглэж идэвхтэй харагдацаас хасна (renderList-ийн events-ийн шүүлтүүрийг үз), "Архивласныг харуулах"
+// товчоор хэзээ ч буцаж харах боломжтой хэвээр. Нэг л confirm + нэг л saveData (архивлах товч давтан дарж,
+// dialog-ийг Chrome-оор autosuppress хийлгэх эрсдэлгүй, v156-ийн archiveLettersBulk-тэй ижил зарчим).
+function archiveYearEvents(){
+  if(!canFullyEditItem()){showToast('Танд энэ үйлдлийг хийх эрх алга','var(--text-danger)');return;}
+  var active=(S.data.events||[]).filter(function(e){return !e.archived;});
+  if(!active.length){showToast('Архивлах идэвхтэй үйл явдал алга','var(--text-dim)');return;}
+  if(!confirm('Одоогийн идэвхтэй '+active.length+' үйл явдлыг БҮГДИЙГ архивлах уу?\n\nУСТГАГДАХГҮЙ — "Архивласныг харуулах" товчоор хэзээ ч буцаж харах боломжтой. Үйл явдлын жагсаалт цэвэрлэгдэж, шинээр хоосноос эхэлнэ.'))return;
+  var now=new Date().toISOString();
+  active.forEach(function(e){ e.archived=true; e.archivedAt=now; });
+  if(saveData()===false){
+    active.forEach(function(e){ delete e.archived; delete e.archivedAt; });
+    showToast('Архивлагдсангүй — хадгалалт амжилтгүй боллоо (хуудсаа F5 товчлуураар шинэчилнэ үү)','var(--text-danger)');
+    render();
+    return;
+  }
+  S.evShowArchived=false; S.evGroupSel=''; S.evSearch='';
+  showToast(active.length+' үйл явдал архивлагдлаа ✓','#059669');
+  render();
+}
+function toggleEvShowArchived(){
+  S.evShowArchived=!S.evShowArchived; S.evGroupSel=''; render();
+}
 function eventWeekFilesPanelHtml(){
   if(!canFullyEditItem())return'';
   var files=S.data.eventWeekFiles||{};
@@ -6694,8 +6719,16 @@ function renderList(){
   const sec=SEC[S.tab];if(!sec)return'';
   const items=S.data[S.tab]||[];
   let displayItems=items;
+  if(S.tab==='events'){
+    // v158: Жил дуусахад "Үйл явдал"-ыг устгалгүйгээр архивлаж, шинэ жилдээ цэвэр жагсаалтаас эхлэх
+    // боломж — archiveYearEvents() archived+archivedAt тэмдэглэнэ, энд зөвхөн ХАРАГДАЦыг шүүнэ.
+    // S.evShowArchived унтраатай (анхдагч) үед идэвхтэйг, асаатай үед зөвхөн архивлагдсаныг харуулна.
+    displayItems=displayItems.filter(function(it){return S.evShowArchived?!!it.archived:!it.archived;});
+  }
   if(S.tab==='events'&&S.evGroupSel){
-    displayItems=items.filter(function(it){
+    // v158: items биш, өмнөх алхамд (archived шүүлтүүр) аль хэдийн шүүгдсэн displayItems-ээс цааш шүүнэ —
+    // өмнө нь items-ээс шүүдэг байсан тул archived шүүлтүүрийг дарж дахин "нээчихдэг" эрсдэлтэй байв.
+    displayItems=displayItems.filter(function(it){
       if(S.evGroupBy==='type') return (it.type||'Бусад')===S.evGroupSel;
       return eventsMonthKey(it.date)===S.evGroupSel;
     });
@@ -6728,6 +6761,11 @@ function renderList(){
     uploadBtn='<label class="btn btn-p" style="background:#059669;cursor:pointer;color:#fff"><i class="ti ti-file-upload"></i>Файлаас нэмэх<input type="file" accept=".txt,.xlsx,.xls,.csv,.docx,.pdf" multiple style="display:none" onchange="extractLetterFromFile(this.files,\''+S.tab+'\');this.value=\'\'" /></label>';
   } else if(S.tab==='events'){
     uploadBtn='<label class="btn btn-p" style="background:#059669;cursor:pointer;color:#fff"><i class="ti ti-file-upload"></i>Файлаас нэмэх<input type="file" accept=".txt,.xlsx,.xls,.csv,.docx,.pdf" multiple style="display:none" onchange="extractEventsFromFile(this.files);this.value=\'\'" /></label>';
+  }
+  // v158: жил дуусахад идэвхтэй "Үйл явдал" жагсаалтыг (устгалгүйгээр) цэвэрлэх товч.
+  let evArchiveBtn='';
+  if(S.tab==='events'&&canFullyEditItem()&&!S.evShowArchived){
+    evArchiveBtn='<button class="btn btn-g" style="border-color:var(--accent-indigo);color:var(--accent-indigo)" title="Идэвхтэй жагсаалтыг устгалгүйгээр архивлаж, шинээр хоосноос эхэлнэ" onclick="archiveYearEvents()"><i class="ti ti-archive"></i>Архивлах</button>';
   }
 
   const addLabel=(S.tab==='letters_in'||S.tab==='letters_out'||S.tab==='events')?'Гараар нэмэх':'Нэмэх';
@@ -6789,8 +6827,9 @@ function renderList(){
   // ойлгогдоход хүргэдэг байсан тул тодорхой тайлбар мөр нэмэв (events табын загвартай адил хэв маяг).
   const linNoteHtml=S.tab==='letters_in'?'<p style="font-size:12px;color:var(--text-dim);margin:-4px 0 12px">Шинээр бүртгэсэн, Бүлэг (Төлөвлөгөө) ХАРААХАН сонгоогүй ирсэн бичиг эндээс харагдана. Бичигт Бүлэг сонгомогц тэр даруй "Төлөвлөгөөний хяналт" таб руу шилждэг (мөн бүрэн дуусаж Архивлагдсан эсвэл Тогтмол тайлан болсон бичиг ч харагдахгүй) — өөрөөр хэлбэл энэ таб хоосон байх нь алдаа биш, харин бүх бичиг цэгцлэгдсэн гэсэн үг.</p>':'';
   const evWeekFilesHtml=S.tab==='events'?eventWeekFilesPanelHtml():'';
-  const evSearchHtml=S.tab==='events'?'<div style="margin-bottom:12px"><input type="text" placeholder="Хайх (гарчиг, агуулга, үр дүнгээр)..." value="'+esc(S.evSearch||'')+'" oninput="S.evSearch=this.value;render()" style="width:100%;max-width:380px;font-size:12.5px;padding:8px 10px;border-radius:8px;border:.5px solid var(--border);background:var(--bg-inset);color:var(--text)"></div>':'';
-  return`<div class="page"><div class="page-hd"><h2>${sec.title}</h2><div style="display:flex;gap:8px;flex-wrap:wrap">${aiTopBtn}${uploadBtn}<button class="btn btn-p" onclick="toggleForm()"><i class="ti ti-plus"></i>${addLabel}</button></div></div>${evNoteHtml}${linNoteHtml}${evWeekFilesHtml}${groupChipsHtml}${evSearchHtml}${formHtml}${displayItems.length===0?emptyHtml:(pgBarHtml+listHtml+pgBarHtml)}</div>`;
+  const evSearchHtml=S.tab==='events'?'<div style="margin-bottom:12px;display:flex;gap:8px;flex-wrap:wrap;align-items:center"><input type="text" placeholder="Хайх (гарчиг, агуулга, үр дүнгээр)..." value="'+esc(S.evSearch||'')+'" oninput="S.evSearch=this.value;render()" style="flex:1;min-width:200px;max-width:380px;font-size:12.5px;padding:8px 10px;border-radius:8px;border:.5px solid var(--border);background:var(--bg-inset);color:var(--text)">'
+    +'<button class="btn'+(S.evShowArchived?' btn-p':' btn-g')+'" style="font-size:12px;white-space:nowrap" title="Архивлагдсан (өмнөх жилийн) үйл явдлыг харуулах/нуух" onclick="toggleEvShowArchived()"><i class="ti ti-archive" style="margin-right:4px"></i>'+(S.evShowArchived?'Архивыг хаах':'Архивласныг харуулах')+'</button></div>':'';
+  return`<div class="page"><div class="page-hd"><h2>${sec.title}${S.tab==='events'&&S.evShowArchived?' <span class="bdg" style="font-size:11px;vertical-align:middle;background:var(--border-row);color:var(--text-muted)">Архив</span>':''}</h2><div style="display:flex;gap:8px;flex-wrap:wrap">${aiTopBtn}${uploadBtn}${evArchiveBtn}<button class="btn btn-p" onclick="toggleForm()"><i class="ti ti-plus"></i>${addLabel}</button></div></div>${evNoteHtml}${linNoteHtml}${evWeekFilesHtml}${groupChipsHtml}${evSearchHtml}${formHtml}${displayItems.length===0?emptyHtml:(pgBarHtml+listHtml+pgBarHtml)}</div>`;
 }
 
 function renderRecurring(){
