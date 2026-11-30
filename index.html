@@ -1239,6 +1239,12 @@ function renderMonGroupedByDoc(items){
   var freqOpts=[['','— Бүх давтамж —'],['recurring','Тогтмол (ямар ч давтамж)'],['norecurring','Тогтмол биш'],['weekly','7 хоног бүр'],['monthly','Сар бүр'],['quarterly','Улирал бүр'],['semiannual','Хагас жил тутам'],['annual','Жил бүр']];
   var anyActive=filterGroup||filterType||filterDeadline||filterConsolidator||filterDateFrom||filterDateTo||filterProgress||filterFreq||qTitle||qFrom||S.monDocSortKey;
   var countBadge='<span style="font-size:12px;color:var(--text-muted);white-space:nowrap"><i class="ti ti-file-text" style="margin-right:3px"></i>'+filtered.length+' бичиг</span>';
+  // v156: Шүүлтэд одоо харагдаж буй бичгүүдийг (жишээ нь он/огноогоор шүүгээд) НЭГ товчоор, ГАНЦ л
+  // баталгаажуулалтаар архивлах боломж — он шинэчлэгдэх үед хуучирсан олон "ирсэн төлөвлөгөө"-г нэг
+  // нэгээр нь товч дарж байснаас (давтан confirm() нь browser-аар хориглогдож, "устгасан мэт боловч
+  // хадгалагдаагүй" гэдэг олдворт хүргэж байсан) хавьгүй аюулгүй, найдвартай.
+  var archivableIds=Array.from(new Set(filtered.filter(function(g){return g.letterId&&canEditDocByConsolidator(g.consolidatorId);}).map(function(g){return g.letterId;})));
+  var bulkArchiveBtn=archivableIds.length?('<button class="btn btn-g" style="font-size:12px;color:var(--accent-indigo);border-color:var(--accent-indigo)" title="Жагсаалтад одоо харагдаж буй бичгүүдийг идэвхтэй жагсаалтаас Архив руу шилжүүлнэ — устгахгүй, дараа нь буцааж болно" onclick="archiveLettersBulk(['+archivableIds.map(jsq).join(',')+'])"><i class="ti ti-archive"></i>Энэ '+archivableIds.length+' бичгийг архивлах</button>'):'';
 
   // Шүүлтүүрийн бүх талбарыг НЭГ дор, байнга харагдахаар цэгцэлсэн панель (сонголт хийсний дараа алга болохгүй,
   // хэдэн ч талбарыг дараалуулан ашиглаж болно) — Бүлэг, Гарчиг, Төрөл, Нэгтгэгч, Илгээгч, Огноо, Хугацаа, Явц.
@@ -1275,7 +1281,7 @@ function renderMonGroupedByDoc(items){
     +fld('Илгээгч',fromInputHtml)+fld('Огноо',dateRangeHtml)+fld('Хугацаа',deadlineSelectHtml)+fld('Давтамж',freqSelectHtml)+fld('Явц',progressSelectHtml)
     +'</div>'
     +'<div style="display:flex;justify-content:space-between;align-items:center;margin-top:10px;gap:8px;flex-wrap:wrap">'
-    +countBadge
+    +'<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">'+countBadge+bulkArchiveBtn+'</div>'
     +(anyActive?'<button class="btn btn-g" style="font-size:12px" onclick="S.monDocSearchTitle=\'\';S.monDocSearchFrom=\'\';S.monDocFilterGroup=\'\';S.monDocFilterType=\'\';S.monDocFilterDeadline=\'\';S.monDocFilterConsolidator=\'\';S.monDocFilterDateFrom=\'\';S.monDocFilterDateTo=\'\';S.monDocFilterProgress=\'\';S.monDocFilterFreq=\'\';S.monDocSortKey=null;render()"><i class="ti ti-x"></i>Шүүлтүүр цэвэрлэх</button>':'')
     +'</div></div>';
 
@@ -1367,7 +1373,7 @@ function renderMonGroupedByDoc(items){
       +'<td style="padding:8px 6px;font-size:12.5px;border-bottom:.5px solid var(--border-row);white-space:nowrap">'+(g.date?fmt(g.date):'—')+'</td>'
       +'<td style="padding:8px 6px;font-size:12px;border-bottom:.5px solid var(--border-row);white-space:nowrap'+(g.deadline?';color:'+urgColor(dl):'')+'">'+(g.deadline?fmt(g.deadline):'—')+'</td>'
       +'<td style="padding:8px 6px;border-bottom:.5px solid var(--border-row);white-space:nowrap"><div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap"><div style="width:56px;height:5px;border-radius:3px;background:var(--border-row);overflow:hidden;flex-shrink:0"><div style="height:100%;background:var(--accent-cyan);width:'+pct+'%"></div></div><span style="font-size:11.5px;color:var(--text-muted)">'+countLabel+'</span>'+(unassignedCount?'<span style="font-size:11px;color:var(--text-warn)">'+unassignedCount+' хуваарилаагүй</span>':'')
-        +((g.letterId&&canEditDocByConsolidator(g.consolidatorId))?('<button class="btn-del" style="color:var(--accent-cyan2);border-color:#BAE6FD;padding:3px 6px" title="Засах / Ажлын урсгал" onclick="event.stopPropagation();startIntakeWizard('+jsq(g.letterId)+')"><i class="ti ti-pencil" style="font-size:11px"></i></button>'+'<button class="btn-del" style="padding:3px 6px" title="Устгах" onclick="event.stopPropagation();removeLetterById('+jsq(g.letterId)+')"><i class="ti ti-trash" style="font-size:11px"></i></button>'):'')
+        +((g.letterId&&canEditDocByConsolidator(g.consolidatorId))?('<button class="btn-del" style="color:var(--accent-cyan2);border-color:#BAE6FD;padding:3px 6px" title="Засах / Ажлын урсгал" onclick="event.stopPropagation();startIntakeWizard('+jsq(g.letterId)+')"><i class="ti ti-pencil" style="font-size:11px"></i></button>'+'<button class="btn-del" style="color:var(--accent-indigo);border-color:var(--accent-indigo);padding:3px 6px" title="Архивлах (устгахгүй, идэвхтэй жагсаалтаас нуух)" onclick="event.stopPropagation();archiveLetterManually('+jsq(g.letterId)+')"><i class="ti ti-archive" style="font-size:11px"></i></button>'+'<button class="btn-del" style="padding:3px 6px" title="Бүрмөсөн устгах" onclick="event.stopPropagation();removeLetterById('+jsq(g.letterId)+')"><i class="ti ti-trash" style="font-size:11px"></i></button>'):'')
         +'</div></td>'
       +'</tr>';
     var detailRow=open?('<tr><td colspan="9" style="padding:4px 8px 14px 8px;border-bottom:.5px solid var(--border-row);background:var(--bg-inset)">'+renderMonTable(g.items.slice().sort(function(a,b){
@@ -1595,14 +1601,19 @@ window.addEventListener('storage', function(e){
   showStaleTabBanner('tab');
 });
 function saveData(){
+  // v156: функц одоо boolean буцаадаг боллоо (true=амжилттай хадгалагдсан, false=хадгалагдаагүй/цуцлагдсан) —
+  // устгах мэт нэг чиглэлийн (саарал буцаалтгүй) үйлдлүүд ЭНЭ утгыг заавал шалгаж, false үед дэлгэц дээрх
+  // өөрчлөлтийг буцааж, "амжилттай" гэсэн ХУУРАМЧ мессеж харуулахгүй байх ёстой (олдвор: "устгах дарсан ч
+  // огт устаагүй" гэдэг нь яг энэ л шалтгаантай байсан — stale-tab анхааруулгыг цуцалсан тул юу ч хадгалагдаагүй
+  // байхад дуудагч тал үүнийг мэдэхгүйгээр "Устгагдлаа" гэж харуулж байсан).
   if(S._staleTab){
-    if(!confirm('АНХААРУУЛГА: Энэ цонх ХОЦОРСОН байна — өөр tab/цонхонд шинэ өөрчлөлт орсон бөгөөд та түүнийг хараагүй байна.\n\nОдоо ЭНЭ цонхны хувилбараар ХАДГАЛБАЛ, өөр tab дээрх шинэ бичиг/өөрчлөлт УСТАЖ болзошгүй!\n\nЗӨВЛӨМЖ: "Цуцлах" дараад хуудсаа F5 шинэчилж, дараа нь оруулах гэж байсан зүйлээ дахин оруулаарай.\n\nБаттай эрсдэл хүлээгээд ХАДГАЛАХ уу?')){ return; }
+    if(!confirm('АНХААРУУЛГА: Энэ цонх ХОЦОРСОН байна — өөр tab/цонхонд шинэ өөрчлөлт орсон бөгөөд та түүнийг хараагүй байна.\n\nОдоо ЭНЭ цонхны хувилбараар ХАДГАЛБАЛ, өөр tab дээрх шинэ бичиг/өөрчлөлт УСТАЖ болзошгүй!\n\nЗӨВЛӨМЖ: "Цуцлах" дараад хуудсаа F5 шинэчилж, дараа нь оруулах гэж байсан зүйлээ дахин оруулаарай.\n\nБаттай эрсдэл хүлээгээд ХАДГАЛАХ уу?')){ return false; }
   }
   var newJson;
   try{ newJson=JSON.stringify(S.data,stripDataUrlReplacer); }
   catch(e0){
     try{localStorage.setItem('ajl_data',JSON.stringify(S.data,stripDataUrlReplacer));}catch(e){}
-    return;
+    return false;
   }
   try{
     if(S._lastSavedSnapshot!==undefined&&S._lastSavedSnapshot!==newJson){
@@ -1624,11 +1635,12 @@ function saveData(){
     } else {
       try{showToast('Хадгалах зай дүүрсэн байна — том PDF хавсралтуудыг устгаад дахин оролдоно уу, эсвэл зүүн доод буланд "Drive холбогдоогүй" дээр дарж фолдер холбож зайгаа томруулаарай','var(--text-danger)');}catch(e2){}
     }
-    return;
+    return false;
   }
   S._lastSavedSnapshot=newJson;
   writeToDrive();
   pushToSupabase(); // жинхэнэ сервер рүү — гол эх сурвалж (fire-and-forget, сүлжээгүй үед ч локал хадгалалт хэвээр амжилттай)
+  return true;
 }
 function canUndo(){ return !!(S._undoStack&&S._undoStack.length); }
 function undoLastChange(){
@@ -5775,7 +5787,10 @@ function isLetterArchived(l){
   // Тайлан бүрэн баталгаажиж илгээгдэхэд (consolidatedStatus==='finalized') тухайн бичгээс эхэлсэн бүх үйл явц
   // (заалт хуваарилалт, санал асуулт, биелэлт) дууссан гэж үзэн "Архив" руу шилжинэ — идэвхтэй жагсаалт,
   // хяналт, сануулгуудад дахин харагдахгүй, харин Архив таб-аас хэзээ ч буцаж харагдана.
-  return !!(l&&l.consolidatedStatus==='finalized');
+  // v156: мөн хэрэглэгч гараар "Архивлах" товчоор шилжүүлсэн (l.manualArchived) бичгийг ч адил харна —
+  // тайлан бүрэн дуусаагүй ч идэвхгүй болсон (ж: шинэ жил ирснээр хэрэггүй болсон хуучин төлөвлөгөө)
+  // бичгийг устгалгүй, зүгээр идэвхтэй жагсаалтаас нуух боломж (archiveLetterManually/archiveLettersBulk).
+  return !!(l&&(l.consolidatedStatus==='finalized'||l.manualArchived));
 }
 function isLetterRecurring(l){
   // Тайлан нэгтгэгч "Тогтмол тайлан болгох"-г сонговол тухайн мөчлөг архивт биш, харин Тайлан табын
@@ -6163,11 +6178,24 @@ function archiveLetterRowHtml(l){
   var approvedCount=items.filter(function(it){return it.reportStatus==='approved';}).length;
   var d=archiveFilterDate(l);
   var finalizedD=l.consolidatedFinalizedAt?new Date(l.consolidatedFinalizedAt).toLocaleDateString('mn-MN'):'';
+  // v156: тайлан бүрэн эцэслэгдэж ("Илгээгдсэн") архивлагдсан бичгээс ялгаатай, зүгээр идэвхгүй болсон тул
+  // гараар архивлагдсан (manualArchived) бичигт "X/Y батлагдсан" гэх буруу ойлголт өгөхгүй, өөр шошго/мөр ашиглана.
+  var isManual=!!(l.manualArchived&&l.consolidatedStatus!=='finalized');
+  var archivedD=(isManual&&l.manualArchivedAt)?new Date(l.manualArchivedAt).toLocaleDateString('mn-MN'):'';
+  var statusBadge=isManual
+    ?'<span class="bdg" style="background:var(--tint-indigo);color:var(--accent-indigo);border:.5px solid var(--accent-indigo)">Гараар архивласан</span>'
+    :'<span class="bdg" style="background:var(--tint-success);color:var(--text-success);border:.5px solid var(--border-success)">Илгээгдсэн</span>';
+  var statsLine=isManual
+    ?(items.length+' заалт'+(d?' · '+esc(fmt(d)):'')+(archivedD?' · Архивласан: '+esc(archivedD):''))
+    :(approvedCount+'/'+items.length+' батлагдсан'+(d?' · '+esc(fmt(d)):'')+(finalizedD?' · Архивлагдсан: '+esc(finalizedD):''));
+  var restoreBtn=(isManual&&canEditDocByConsolidator(l.consolidatorId))
+    ?('<button class="btn-del" style="padding:3px 6px" title="Идэвхтэй рүү буцаах" onclick="event.stopPropagation();unarchiveLetterManually(\''+l.id+'\')"><i class="ti ti-arrow-back-up" style="font-size:11px"></i></button>')
+    :'';
   return '<div class="ic" style="cursor:pointer" onclick="setArchiveSel(\''+l.id+'\')"><div class="ic-row"><div class="ic-main">'
     +'<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px">'+(l.docType?docTypeBadge(l.docType):'')+(l.mnsType?mnsTypeBadge(l.mnsType):'')+'<strong style="font-size:13.5px">'+esc(l.subject||l.number||'Ирсэн бичиг')+'</strong>'
-    +'<span class="bdg" style="background:var(--tint-success);color:var(--text-success);border:.5px solid var(--border-success)">Илгээгдсэн</span></div>'
-    +'<div style="font-size:12px;color:var(--text-muted)">'+approvedCount+'/'+items.length+' батлагдсан'+(d?' · '+esc(fmt(d)):'')+(finalizedD?' · Архивлагдсан: '+esc(finalizedD):'')+'</div>'
-    +'</div><div class="ic-acts"><i class="ti ti-chevron-right" style="color:var(--text-dim);font-size:18px"></i></div></div></div>';
+    +statusBadge+'</div>'
+    +'<div style="font-size:12px;color:var(--text-muted)">'+statsLine+'</div>'
+    +'</div><div class="ic-acts" style="display:flex;align-items:center;gap:4px">'+restoreBtn+'<i class="ti ti-chevron-right" style="color:var(--text-dim);font-size:18px"></i></div></div></div>';
 }
 // Нүүр хуудасны "Бүлгээр" харагдацтай адилхан — архивлагдсан бичгүүдийг Бүлгээр нь бүлэглэж, Админ хэсэгт
 // тохируулсан бүлгийн дараалал (S.data.catOrder)-ыг л ашиглана. Ингэснээр аль бүлгээс архивт орж ирснийг
@@ -7115,11 +7143,26 @@ async function addItem(){
 }
 
 function removeItem(id){
-  if(!SEC[S.tab])return;
-  var _item=(S.data[S.tab]||[]).find(function(x){return x.id===id;});
+  // v156: SEC[S.tab] дэмждэггүй таб (жишээ нь "planmon") дээрээс санамсаргүй дуудагдвал урьд нь юу ч харуулалгүй
+  // чимээгүй зогсдог байсан (олдвор) — одоо дор хаяж анхааруулга харуулна.
+  if(!SEC[S.tab]){showToast('Энэ харагдацаас шууд устгах боломжгүй','var(--text-warn)');return;}
+  var arr=S.data[S.tab]||[];
+  var _item=arr.find(function(x){return x.id===id;});
   if(!_item||!canEditDeleteItem(_item)){showToast('Танд энэ бичлэгийг устгах эрх байхгүй','var(--text-danger)');return;}
   if(!confirm('Энэ бичлэгийг устгах уу?'))return;
-  S.data[S.tab]=S.data[S.tab].filter(i=>i.id!==id);saveData();showToast('Устгагдлаа','var(--text-dim)');render();
+  var _idx=arr.indexOf(_item);
+  S.data[S.tab]=arr.filter(i=>i.id!==id);
+  // v156: saveData()-ийн буцаасан утгыг заавал шалгана — stale-tab анхааруулгыг цуцалсан, эсвэл хадгалах
+  // зай дүүрсэн зэргээр хадгалалт бодитоор амжилтгүй болсон тохиолдолд дэлгэц дэх мөрийг буцааж оруулж,
+  // "Устгагдлаа" гэсэн ХУУРАМЧ амжилтын мессеж харуулахгүй — энэ нь "устгах дарсан ч устаагүй" гэдэг
+  // гомдлын жинхэнэ шалтгаан байсан.
+  if(saveData()===false){
+    S.data[S.tab].splice(_idx,0,_item);
+    showToast('Устгагдсангүй — хадгалалт амжилтгүй боллоо (дээрх анхааруулгыг харна уу, эсвэл хуудсаа F5 товчлуураар шинэчилнэ үү)','var(--text-danger)');
+    render();
+    return;
+  }
+  showToast('Устгагдлаа','var(--text-dim)');render();
 }
 function removeLetterById(letterId){
   // Ирсэн бичгийг S.tab-аас үл хамааран устгах — Төлөвлөгөөний хяналт зэрэг өөр табаас дуудагдана.
@@ -7127,9 +7170,69 @@ function removeLetterById(letterId){
   // мөн тэр хэлтсийн бичгийг л устгана (canEditDocByConsolidator-той адил дүрэм).
   var letter=findLetter(letterId);
   if(!letter||!canEditDocByConsolidator(letter.consolidatorId)){showToast('Танд энэ бичгийг устгах эрх алга','var(--text-danger)');return;}
-  if(!confirm('Энэ бичлэгийг устгах уу?'))return;
+  if(!confirm('Энэ бичлэгийг БҮРМӨСӨН устгах уу?\n\nСанамж: Хэрэв зүгээр идэвхтэй жагсаалтаас хасаад дараа нь буцааж харах бол "Устгах" биш "Архивлах" товч ашиглаарай — энэ үйлдлийг буцаах боломжгүй.'))return;
+  var _idx=(S.data.letters_in||[]).indexOf(letter);
   S.data.letters_in=(S.data.letters_in||[]).filter(function(l){return l.id!==letterId;});
-  saveData();showToast('Устгагдлаа','var(--text-dim)');render();
+  if(saveData()===false){
+    S.data.letters_in.splice(_idx,0,letter);
+    showToast('Устгагдсангүй — хадгалалт амжилтгүй боллоо (дээрх анхааруулгыг харна уу, эсвэл хуудсаа F5 товчлуураар шинэчилнэ үү)','var(--text-danger)');
+    render();
+    return;
+  }
+  showToast('Устгагдлаа','var(--text-dim)');render();
+}
+function archiveLetterManually(letterId){
+  // v156: "Архивлах" — бичгийг УСТГАХГҮЙ, зөвхөн идэвхтэй жагсаалт (Ирсэн бичиг, Төлөвлөгөөний хяналт,
+  // Нүүр, сануулга)-аас нуугдуулж, Архив таб руу шилжүүлнэ; ямар ч үед "Буцаах" товчоор идэвхтэй рүү
+  // дахин сэргээж болно. Тайлан бүрэн эцэслэгдэж архивт орсон (consolidatedStatus==='finalized') бичгээс
+  // ялгаатай нь — энд ямар ч заалт батлагдаагүй/дуусаагүй байж болно (isLetterArchived-г хар).
+  var letter=findLetter(letterId);
+  if(!letter||!canEditDocByConsolidator(letter.consolidatorId)){showToast('Танд энэ бичгийг архивлах эрх алга','var(--text-danger)');return;}
+  if(letter.consolidatedStatus==='finalized'||letter.manualArchived){showToast('Энэ бичиг аль хэдийн архивт байна','var(--text-dim)');return;}
+  if(!confirm('"'+(letter.subject||letter.number||'Энэ бичиг')+'"-г АРХИВ руу шилжүүлэх үү?\n\nИдэвхтэй жагсаалт, хяналт, сануулгад дахин харагдахгүй болно — гэхдээ устахгүй, Архив таб-аас хэзээ ч харж, "Буцаах" товчоор дахин идэвхжүүлж болно.'))return;
+  letter.manualArchived=true;
+  letter.manualArchivedAt=new Date().toISOString();
+  if(saveData()===false){
+    letter.manualArchived=false;
+    delete letter.manualArchivedAt;
+    showToast('Архивлагдсангүй — хадгалалт амжилтгүй боллоо (дээрх анхааруулгыг харна уу, эсвэл хуудсаа F5 товчлуураар шинэчилнэ үү)','var(--text-danger)');
+    render();
+    return;
+  }
+  showToast('Архивлагдлаа ✓','var(--accent-cyan2)');render();
+}
+function unarchiveLetterManually(letterId){
+  var letter=findLetter(letterId);
+  if(!letter||!canEditDocByConsolidator(letter.consolidatorId)){showToast('Танд энэ бичгийг сэргээх эрх алга','var(--text-danger)');return;}
+  if(!letter.manualArchived){showToast('Энэ бичиг гараар архивлагдаагүй байна','var(--text-warn)');return;}
+  if(!confirm('"'+(letter.subject||letter.number||'Энэ бичиг')+'"-г Архиваас идэвхтэй жагсаалт руу буцаах уу?'))return;
+  letter.manualArchived=false;
+  if(saveData()===false){
+    letter.manualArchived=true;
+    showToast('Сэргээгдсэнгүй — хадгалалт амжилтгүй боллоо','var(--text-danger)');
+    render();
+    return;
+  }
+  showToast('Сэргээгдлээ ✓','var(--accent-cyan2)');render();
+}
+function archiveLettersBulk(letterIds){
+  // Нэг дор олон бичгийг ганц "confirm"-оор архивлана — олон удаа дараалан товч дарахад confirm()
+  // давтагдаж, browser-ийн "Prevent this page from creating additional dialogs" гэх автомат хориг
+  // идэвхжиж, дараагийн бүх confirm() дуудлага харагдалгүй false буцдаг асуудлаас ЗАЙЛСХИЙНЭ.
+  if(!letterIds||!letterIds.length)return;
+  var targets=letterIds.map(findLetter).filter(function(l){return l&&canEditDocByConsolidator(l.consolidatorId)&&l.consolidatedStatus!=='finalized'&&!l.manualArchived;});
+  if(!targets.length){showToast('Архивлах боломжтой бичиг алга (аль хэдийн архивт эсвэл эрхгүй)','var(--text-warn)');return;}
+  if(!confirm(targets.length+' бичгийг НЭГ дор АРХИВ руу шилжүүлэх үү?\n\nИдэвхтэй жагсаалт, хяналт, сануулгад дахин харагдахгүй болно — устахгүй, Архив таб-аас хэзээ ч харж, дахин идэвхжүүлж болно.'))return;
+  var now=new Date().toISOString();
+  targets.forEach(function(l){l.manualArchived=true;l.manualArchivedAt=now;});
+  if(saveData()===false){
+    targets.forEach(function(l){l.manualArchived=false;delete l.manualArchivedAt;});
+    showToast('Архивлагдсангүй — хадгалалт амжилтгүй боллоо (дээрх анхааруулгыг харна уу, эсвэл хуудсаа F5 товчлуураар шинэчилнэ үү)','var(--text-danger)');
+    render();
+    return;
+  }
+  showToast(targets.length+' бичиг архивлагдлаа ✓','var(--accent-cyan2)');
+  render();
 }
 function updateRForm(){
   const rf=S.rForm;
