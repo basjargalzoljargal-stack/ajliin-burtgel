@@ -9063,6 +9063,11 @@ function renderSendMonitor(){
   var cadFilter=S.sendMonCadFilter||'';
   var groups=getCatGroups();
   var list=getMetaList().filter(function(m){
+    // v159: эх бичиг (ирсэн бичиг) нь аль хэдийн архивлагдсан бол Илгээх хяналтаас хасна —
+    // архивласан зүйлийг дахин илгээх сануулга өгөөд байх хэрэггүй гэсэн санал дээр үндэслэв.
+    // Зөвхөн ХАРАГДАХ жагсаалтаас хасна — sendTracking түүх (log) устгагдахгүй, бичиг дахин
+    // идэвхжвэл (архиваас гарвал) мөр нь буцаад харагдана.
+    if(m._letter&&isLetterArchived(findLetter(m._letterId)))return false;
     if(search&&(m.sheet||'').toLowerCase().indexOf(search)===-1&&(m.short||'').toLowerCase().indexOf(search)===-1)return false;
     var t=getSendTrack(m.num);
     if(cadFilter==='__unset__'&&t.cadence)return false;
@@ -9132,7 +9137,7 @@ function renderSendMonitor(){
     +sendNotifyEmailsPanelHtml()
     +filterBar+legend+pgBarHtml
     +'<div id="sendmonTableWrap" style="border:.5px solid var(--border);border-radius:10px;overflow:auto;max-height:72vh"><table style="width:100%;border-collapse:collapse">'
-    +'<thead>'+head+'</thead><tbody>'+(rowsHtml||'<tr><td colspan="12" style="padding:20px;text-align:center;color:var(--text-dim);font-size:13px">Илэрц алга</td></tr>')+'</tbody></table></div>'
+    +'<thead>'+head+'</thead><tbody>'+(rowsHtml||('<tr><td colspan="12" style="padding:20px;text-align:center;color:var(--text-dim);font-size:13px">'+((!search&&!cadFilter)?'Идэвхтэй хяналтад байгаа бичиг алга — одоогоор бүгд архивлагдсан байна ✓':'Илэрц алга')+'</td></tr>'))+'</tbody></table></div>'
     +pgBarHtml;
 }
 
