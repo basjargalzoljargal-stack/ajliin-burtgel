@@ -1899,7 +1899,7 @@ async function initSupabase(){
     }
     subscribeSupabaseRealtime();
     // v162: серверийн 7 хоногийн автомат нөөц + Е-докийн хүлээлгийн жагсаалт (ачаалал дууссаны дараа)
-    setTimeout(function(){ maybeAutoServerBackup(); loadEdocInbox(); },4000);
+    setTimeout(function(){ maybeAutoServerBackup(); loadEdocInbox(); if(canFullyEditItem())sendDueReminders(); },4000);
   }catch(e){ S._sbConnected=false; }
   updateSbStatus();
 }
@@ -2041,7 +2041,7 @@ function arrayBufferToBase64(buf){
 // өөрчлөгдөхгүй хэвээр байна. Storage bucket ("attachments" нэртэй, Public + anon эрхтэй) урьдчилан
 // Supabase dashboard дээр үүсгэгдсэн байх шаардлагатай.
 var FILE_STORAGE_BUCKET='attachments';
-var FILE_STORAGE_MAX_BYTES=25*1024*1024; // 25MB — endless өсгөх боломжтой ч Supabase-ийн анхны хязгаараас хэтрэхгүй байлгав
+var FILE_STORAGE_MAX_BYTES=50*1024*1024; // v163: 25→50MB (Supabase үнэгүй багцын дээд хэмжээ, 2026.12.01 тестээр баталгаажсан); // 25MB — endless өсгөх боломжтой ч Supabase-ийн анхны хязгаараас хэтрэхгүй байлгав
 var FILE_MIME_BY_EXT={
   pdf:'application/pdf',
   doc:'application/msword',
@@ -2092,7 +2092,7 @@ async function uploadFileToStorage(file){
 // хадгалсан f.storageError утгыг (toolarge/offline/failed) шалгаж, яг тохирсон тайлбарыг л буцаана.
 function storageErrorMessage(f){
   var err=f&&f.storageError;
-  if(err==='toolarge')return 'Анхны файл хадгалагдаагүй — энэ файл 25MB-с том тул зөвхөн олдсон текстийг харуулж байна.';
+  if(err==='toolarge')return 'Анхны файл хадгалагдаагүй — энэ файл 50MB-с том тул зөвхөн олдсон текстийг харуулж байна.';
   if(err==='offline')return 'Анхны файл хадгалагдаагүй — оруулах үед сервертэй холбогдоогүй (offline) байсан тул зөвхөн олдсон текстийг харуулж байна. Файлыг дахин хавсаргаж үзнэ үү.';
   if(err==='failed')return 'Анхны файл хадгалагдаагүй — файлыг серверт байршуулах үед алдаа гарсан (сүлжээний саатал байж болзошгүй, хэмжээтэй холбоогүй). Файлыг дахин хавсаргаж үзнэ үү.';
   return 'Анхны файл хадгалагдаагүй тул зөвхөн олдсон текстийг харуулж байна (энэ боломж нэмэгдэхээс өмнө бүртгэгдсэн байж магадгүй).';
@@ -3879,6 +3879,312 @@ function aiHelpFulfillment(source,letterId,iid){
   closeModal();
   quickAI('"'+(it.text||'').slice(0,200)+'" ажлын биелэлтийг бичихэд тусалж, өмнөх ижил төстэй биелэлтийн жишээг харгалзан бичнэ үү.');
 }
+// ── v163: НОТЛОХ БАРИМТ (заалт бүрийн биелэлтэд файл/холбоос хавсаргах) ─────────
+// Өмнө нь алба хаагч биелэлтээ зөвхөн текстээр бичдэг, нотлох баримт хавсаргах газаргүй байв. Одоо биелэлт
+// бүрт файл (зураг автоматаар шахагдана, 50MB хүртэл) эсвэл Google Drive холбоос нэмнэ. Файл Supabase
+// Storage-д (attachments) хадгалагдаж, улирал бүр Админ компьютер руугаа ZIP-ээр татаж аваад серверээс
+// чөлөөлнө (1GB үнэгүй багтаамжийг хэтрүүлэхгүйн тулд — хэрэглэгчийн шийдвэр 2026.12.01).
+var EVIDENCE_IMG_MAX_PX=2000;
+function evBytes(n){ n=+n||0; if(n>=1048576)return (n/1048576).toFixed(1)+' MB'; if(n>=1024)return Math.round(n/1024)+' KB'; return n+' B'; }
+function evIdArg(v){ return (typeof v==='number')?String(v):jsq(String(v)); }
+function evDomId(v){ return String(v).replace(/[^a-zA-Z0-9_-]/g,''); }
+function findWorkItem(source,letterId,iid){
+  var arr=getWorkItemArray(source,letterId||null); if(!arr)return null;
+  return arr.find(function(x){return String(x.id)===String(iid);})||null;
+}
+function compressImageFile(file){
+  return new Promise(function(resolve){
+    if(!/^image\/(jpeg|png|webp)$/i.test(file.type||'')||file.size<400*1024){resolve(file);return;}
+    var url=URL.createObjectURL(file), img=new Image();
+    img.onload=function(){
+      try{
+        var w=img.naturalWidth,h=img.naturalHeight,sc=Math.min(1,EVIDENCE_IMG_MAX_PX/Math.max(w,h));
+        var c=document.createElement('canvas'); c.width=Math.max(1,Math.round(w*sc)); c.height=Math.max(1,Math.round(h*sc));
+        var ctx=c.getContext('2d'); ctx.fillStyle='#fff'; ctx.fillRect(0,0,c.width,c.height); ctx.drawImage(img,0,0,c.width,c.height);
+        c.toBlob(function(b){
+          URL.revokeObjectURL(url);
+          if(!b||b.size>=file.size){resolve(file);return;}
+          resolve(new File([b],file.name.replace(/\.(png|webp|jpe?g)$/i,'')+'.jpg',{type:'image/jpeg'}));
+        },'image/jpeg',0.82);
+      }catch(e){URL.revokeObjectURL(url);resolve(file);}
+    };
+    img.onerror=function(){URL.revokeObjectURL(url);resolve(file);};
+    img.src=url;
+  });
+}
+async function addEvidenceFiles(source,letterId,iid,inputEl){
+  var files=Array.from((inputEl&&inputEl.files)||[]); if(inputEl)inputEl.value='';
+  if(!files.length)return;
+  var it=findWorkItem(source,letterId,iid); if(!it)return;
+  if(!it.evidence)it.evidence=[];
+  showToast(files.length+' файл байршуулж байна...','var(--accent-indigo)');
+  var ok=0,big=[],fail=[];
+  for(var i=0;i<files.length;i++){
+    var f=await compressImageFile(files[i]);
+    if(f.size>FILE_STORAGE_MAX_BYTES){big.push(files[i].name);continue;}
+    var r=await uploadFileToStorage(f);
+    if(r&&r.storageUrl){
+      it.evidence.push({id:genId(),kind:'file',name:f.name,size:f.size,type:f.type||'',storagePath:r.storagePath,storageUrl:r.storageUrl,addedAt:new Date().toISOString(),by:S.currentUser});
+      ok++;
+    } else fail.push(files[i].name);
+  }
+  if(ok&&saveData()===false){showToast('Хадгалагдсангүй — хуудсаа F5 товчлуураар шинэчилнэ үү','var(--text-danger)');return;}
+  var msg=ok?(ok+' нотлох баримт хавсаргагдлаа ✓'):'';
+  if(big.length)msg+=(msg?' · ':'')+big.join(', ')+' — 50 MB-аас том тул хадгалагдсангүй. Word файлыг PDF болгож хадгалах эсвэл Google Drive холбоос оруулна уу';
+  if(fail.length)msg+=(msg?' · ':'')+fail.join(', ')+' — хадгалагдсангүй, сүлжээгээ шалгаад дахин оролдоно уу';
+  showToast(msg,(big.length||fail.length)?'var(--text-danger)':'#059669');
+  openWorkItemDetail(source,letterId||null,it.id);
+}
+function addEvidenceLink(source,letterId,iid){
+  var key=evDomId(iid);
+  var url=((document.getElementById('ev_link_'+key)||{}).value||'').trim();
+  if(!/^https?:\/\//i.test(url)){showToast('Холбоос https:// гэж эхэлсэн байх ёстой','var(--text-warn)');return;}
+  var it=findWorkItem(source,letterId,iid); if(!it)return;
+  if(!it.evidence)it.evidence=[];
+  it.evidence.push({id:genId(),kind:'link',name:/drive\.google|docs\.google/i.test(url)?'Google Drive холбоос':'Холбоос',url:url,addedAt:new Date().toISOString(),by:S.currentUser});
+  if(saveData()===false){it.evidence.pop();showToast('Хадгалагдсангүй','var(--text-danger)');return;}
+  showToast('Холбоос нэмэгдлээ ✓','#059669');
+  openWorkItemDetail(source,letterId||null,it.id);
+}
+async function removeEvidence(source,letterId,iid,evId){
+  var it=findWorkItem(source,letterId,iid); if(!it||!it.evidence)return;
+  var e=it.evidence.find(function(x){return x.id===evId;}); if(!e)return;
+  if(!confirm('"'+e.name+'" нотлох баримтыг хасах уу?'))return;
+  var before=it.evidence.slice();
+  it.evidence=it.evidence.filter(function(x){return x.id!==evId;});
+  if(saveData()===false){it.evidence=before;showToast('Хадгалагдсангүй','var(--text-danger)');return;}
+  if(e.storagePath&&sbClient){ try{ await sbClient.storage.from(FILE_STORAGE_BUCKET).remove([e.storagePath]); }catch(x){} }
+  openWorkItemDetail(source,letterId||null,it.id);
+}
+function evidenceListHtml(source,lid,it,locked){
+  var ev=it.evidence||[];
+  var key=evDomId(it.id), idA=evIdArg(it.id);
+  var chips=ev.map(function(e){
+    var href=e.kind==='link'?e.url:e.storageUrl;
+    var icon=e.kind==='link'?'ti-link':(/^image\//.test(e.type||'')?'ti-photo':(/pdf/i.test(e.type||'')||/\.pdf$/i.test(e.name)?'ti-file-type-pdf':'ti-file'));
+    var label=esc(e.name)+(e.size?' <span style="color:var(--text-dim)">· '+evBytes(e.size)+'</span>':'');
+    var body=href?('<a href="'+esc(href)+'" target="_blank" rel="noopener" style="color:var(--text);text-decoration:none">'+label+'</a>')
+      :('<span style="color:var(--text-muted)">'+label+(e.archivedLocal?' · компьютерт архивласан ('+esc(e.archivedQuarter||'')+')':'')+'</span>');
+    var rm=locked?'':'<button onclick="removeEvidence('+jsq(source)+','+jsq(lid||'')+','+idA+','+jsq(e.id)+')" title="Хасах" style="background:none;border:none;color:var(--text-danger);cursor:pointer;font-size:14px;padding:0 2px;line-height:1">×</button>';
+    return '<span style="display:inline-flex;align-items:center;gap:5px;background:var(--bg-inset);border:.5px solid var(--border);border-radius:14px;padding:4px 8px 4px 10px;font-size:12px;max-width:100%"><i class="ti '+icon+'" style="font-size:13px;color:var(--accent-cyan2)"></i>'+body+rm+'</span>';
+  }).join('');
+  var add=locked?'':('<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">'
+    +'<label class="btn btn-g" style="cursor:pointer;font-size:12px;padding:5px 10px"><i class="ti ti-paperclip"></i>Файл хавсаргах<input type="file" multiple accept=".pdf,.jpg,.jpeg,.png,.webp,.docx,.doc,.xlsx,.xls,.pptx" style="display:none" onchange="addEvidenceFiles('+jsq(source)+','+jsq(lid||'')+','+idA+',this)"></label>'
+    +'<input id="ev_link_'+key+'" type="url" placeholder="эсвэл Google Drive холбоос..." style="flex:1;min-width:180px;font-size:12px;padding:6px 8px;border-radius:6px;border:.5px solid var(--border);background:transparent;color:var(--text)">'
+    +'<button class="btn btn-g" style="font-size:12px;padding:5px 10px" onclick="addEvidenceLink('+jsq(source)+','+jsq(lid||'')+','+idA+')"><i class="ti ti-link"></i>Нэмэх</button>'
+    +'</div><div style="font-size:11px;color:var(--text-dim);margin-top:4px">Зураг автоматаар шахагдана. Нэг файл 50 MB хүртэл — том Word файлыг PDF болгож хадгалах эсвэл Drive холбоос оруулна уу.</div>');
+  if(locked&&!ev.length)return '';
+  return '<div style="margin:2px 0 12px"><div class="fl" style="margin-bottom:5px">Нотлох баримт'+(ev.length?' ('+ev.length+')':'')+'</div>'
+    +(chips?'<div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px">'+chips+'</div>':'')+add+'</div>';
+}
+// ── v163: Улирал бүр нотлох баримтыг компьютерт татаж, серверээс чөлөөлөх ─────────
+function evQuarterOf(iso){ var d=new Date(iso||Date.now()); return d.getFullYear()+'-Q'+(Math.floor(d.getMonth()/3)+1); }
+function evQuarterLabel(q){ var p=q.split('-Q'); return p[0]+' оны '+p[1]+'-р улирал'; }
+function allEvidenceEntries(){
+  var out=[];
+  function push(docName,it,list){ (list||[]).forEach(function(e){ out.push({e:e,it:it,doc:docName}); }); }
+  function scan(docName,it){
+    push(docName,it,it.evidence);
+    (it.fulfillmentHistory||[]).forEach(function(h){ push(docName,it,h.evidence); });
+  }
+  (S.data.letters_in||[]).forEach(function(l){ (l.distItems||[]).forEach(function(it){ if(!it.isHeader)scan(l.subject||l.number||'Ирсэн бичиг',it); }); });
+  (S.data.legacyItems||[]).forEach(function(it){ scan(it.planTitle||it.planSheet||'Төлөвлөгөө',it); });
+  return out;
+}
+function evidenceQuarterStats(){
+  var map={};
+  allEvidenceEntries().forEach(function(x){
+    if(x.e.kind!=='file')return;
+    var q=evQuarterOf(x.e.addedAt);
+    if(!map[q])map[q]={q:q,onServer:0,bytes:0,archived:0};
+    if(x.e.storageUrl){map[q].onServer++;map[q].bytes+=(+x.e.size||0);} else if(x.e.archivedLocal)map[q].archived++;
+  });
+  return Object.keys(map).sort().reverse().map(function(k){return map[k];});
+}
+function crc32Bytes(buf){
+  var t=crc32Bytes.t||(crc32Bytes.t=(function(){var t=new Uint32Array(256);for(var n=0;n<256;n++){var c=n;for(var k=0;k<8;k++)c=(c&1)?(0xEDB88320^(c>>>1)):(c>>>1);t[n]=c>>>0;}return t;})());
+  var c=0xFFFFFFFF; for(var i=0;i<buf.length;i++)c=t[(c^buf[i])&0xFF]^(c>>>8); return (c^0xFFFFFFFF)>>>0;
+}
+function buildStoredZip(files){
+  var enc=new TextEncoder(), parts=[], central=[], offset=0;
+  files.forEach(function(f){
+    var nm=enc.encode(f.name), crc=crc32Bytes(f.data), sz=f.data.length;
+    var lh=new DataView(new ArrayBuffer(30));
+    lh.setUint32(0,0x04034b50,true); lh.setUint16(4,20,true); lh.setUint16(6,0x0800,true); lh.setUint16(12,0x21,true);
+    lh.setUint32(14,crc,true); lh.setUint32(18,sz,true); lh.setUint32(22,sz,true); lh.setUint16(26,nm.length,true);
+    parts.push(new Uint8Array(lh.buffer),nm,f.data);
+    var ch=new DataView(new ArrayBuffer(46));
+    ch.setUint32(0,0x02014b50,true); ch.setUint16(4,20,true); ch.setUint16(6,20,true); ch.setUint16(8,0x0800,true); ch.setUint16(14,0x21,true);
+    ch.setUint32(16,crc,true); ch.setUint32(20,sz,true); ch.setUint32(24,sz,true); ch.setUint16(28,nm.length,true); ch.setUint32(42,offset,true);
+    central.push(new Uint8Array(ch.buffer),nm);
+    offset+=30+nm.length+sz;
+  });
+  var cdSize=central.reduce(function(a,b){return a+b.length;},0);
+  var end=new DataView(new ArrayBuffer(22));
+  end.setUint32(0,0x06054b50,true); end.setUint16(8,files.length,true); end.setUint16(10,files.length,true); end.setUint32(12,cdSize,true); end.setUint32(16,offset,true);
+  return new Blob(parts.concat(central,[new Uint8Array(end.buffer)]),{type:'application/zip'});
+}
+function evSafeName(s,max){ return String(s||'').replace(/[\\\/:*?"<>|\r\n\t]+/g,' ').replace(/\s+/g,' ').trim().slice(0,max||60).trim()||'—'; }
+async function exportEvidenceQuarter(q){
+  if(!canFullyEditItem())return;
+  var list=allEvidenceEntries().filter(function(x){return x.e.kind==='file'&&x.e.storageUrl&&evQuarterOf(x.e.addedAt)===q;});
+  var links=allEvidenceEntries().filter(function(x){return x.e.kind==='link'&&evQuarterOf(x.e.addedAt)===q;});
+  if(!list.length&&!links.length){showToast('Энэ улиралд татах нотлох баримт алга','var(--text-dim)');return;}
+  showToast(list.length+' файл татаж байна, түр хүлээнэ үү...','var(--accent-indigo)');
+  var staffList=S.data.staff||STAFF_LIST, files=[], failed=[], used={};
+  var manifest=['Нотлох баримт — '+evQuarterLabel(q),'Татсан: '+new Date().toLocaleString('mn-MN'),''];
+  for(var i=0;i<list.length;i++){
+    var x=list[i];
+    try{
+      var resp=await fetch(x.e.storageUrl); if(!resp.ok)throw new Error('HTTP '+resp.status);
+      var data=new Uint8Array(await resp.arrayBuffer());
+      var path=evSafeName(x.doc,70)+'/'+evSafeName(x.it.text||x.it.content||'Заалт',60)+'/'+evSafeName(x.e.name,90);
+      if(used[path]){var k=2;while(used[path.replace(/(\.[^.\/]*)?$/,' ('+k+')$1')])k++;path=path.replace(/(\.[^.\/]*)?$/,' ('+k+')$1');}
+      used[path]=true;
+      files.push({name:path,data:data});
+      var who=staffList.find(function(s){return String(s.id)===String(x.e.by);});
+      manifest.push(path+' | '+(who?who.name:'')+' | '+new Date(x.e.addedAt).toLocaleDateString('mn-MN'));
+    }catch(err){ failed.push(x.e.name); }
+  }
+  if(links.length){ manifest.push('','Холбоосоор ирүүлсэн нотлох баримт:'); links.forEach(function(x){ manifest.push(evSafeName(x.doc,70)+' / '+evSafeName(x.it.text||x.it.content,60)+' | '+x.e.url); }); }
+  if(failed.length){ manifest.push('','Татаж чадаагүй: '+failed.join(', ')); }
+  files.push({name:'Жагсаалт.txt',data:new TextEncoder().encode('﻿'+manifest.join('\r\n'))});
+  var blob=buildStoredZip(files);
+  var a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='Нотлох баримт '+q+'.zip';
+  document.body.appendChild(a); a.click(); document.body.removeChild(a); setTimeout(function(){URL.revokeObjectURL(a.href);},5000);
+  if(!S.data.evidenceExported)S.data.evidenceExported={};
+  S.data.evidenceExported[q]={at:new Date().toISOString(),count:files.length-1,failed:failed.length};
+  saveData();
+  showToast('ZIP татагдлаа ✓ '+(files.length-1)+' файл'+(failed.length?' · '+failed.length+' файл татагдсангүй (Жагсаалт.txt-г үз)':'')+'. Компьютер/зөөврийн хард руугаа хуулсны дараа "Серверээс чөлөөлөх" дарна уу.',failed.length?'var(--text-warn)':'#059669');
+  render();
+}
+async function releaseEvidenceQuarter(q){
+  if(!canFullyEditItem()||!sbClient)return;
+  var exp=(S.data.evidenceExported||{})[q];
+  if(!exp){showToast('Эхлээд энэ улирлын нотлох баримтыг компьютерт татаж авна уу','var(--text-warn)');return;}
+  var list=allEvidenceEntries().filter(function(x){return x.e.kind==='file'&&x.e.storageUrl&&x.e.storagePath&&evQuarterOf(x.e.addedAt)===q&&(!x.e.addedAt||x.e.addedAt<=exp.at);});
+  if(!list.length){showToast('Серверээс чөлөөлөх файл алга','var(--text-dim)');return;}
+  if(!confirm(evQuarterLabel(q)+'-ын '+list.length+' нотлох баримтыг серверээс УСТГАЖ, зай чөлөөлөх үү?\n\nТатаж авсан ZIP файлаа компьютер, зөөврийн хард руугаа хуулж, нээгдэж байгааг шалгасан уу? Устгасны дараа сайтаас нээх боломжгүй болж, зөвхөн таны компьютер дээрх хувь үлдэнэ.'))return;
+  var paths=list.map(function(x){return x.e.storagePath;}), removed={};
+  for(var i=0;i<paths.length;i+=100){
+    var r=await sbClient.storage.from(FILE_STORAGE_BUCKET).remove(paths.slice(i,i+100));
+    if(!r.error)(r.data||[]).forEach(function(o){removed[o.name]=true;});
+  }
+  var now=new Date().toISOString(), n=0;
+  list.forEach(function(x){ if(removed[x.e.storagePath]){ x.e.storageUrl=null; x.e.archivedLocal=true; x.e.archivedQuarter=q; x.e.archivedAt=now; n++; } });
+  saveData();
+  S._storageUsage=null;
+  showToast(n+' файл серверээс чөлөөлөгдлөө ✓'+(n<list.length?' · '+(list.length-n)+' файл устгагдсангүй, дахин оролдоно уу':''),n<list.length?'var(--text-warn)':'#059669');
+  render();
+}
+async function loadStorageUsage(){
+  if(!sbClient)return;
+  var all=[],off=0;
+  while(true){
+    var r=await sbClient.storage.from(FILE_STORAGE_BUCKET).list('',{limit:1000,offset:off});
+    if(r.error){S._storageUsage={error:r.error.message};render();return;}
+    all=all.concat(r.data||[]); if((r.data||[]).length<1000)break; off+=1000;
+  }
+  var bytes=all.reduce(function(a,o){return a+((o.metadata&&o.metadata.size)||0);},0);
+  S._storageUsage={bytes:bytes,count:all.length};
+  render();
+}
+var STORAGE_QUOTA_BYTES=1024*1048576;
+function evidenceAdminCardHtml(){
+  var u=S._storageUsage, meter;
+  if(!u)meter='<button class="btn btn-g" style="font-size:12px" onclick="loadStorageUsage()"><i class="ti ti-gauge"></i>Багтаамж шалгах</button>';
+  else if(u.error)meter='<span style="font-size:12px;color:var(--text-danger)">Багтаамж уншиж чадсангүй</span>';
+  else{
+    var pct=Math.min(100,u.bytes/STORAGE_QUOTA_BYTES*100), warn=pct>=80;
+    meter='<div style="font-size:12.5px;margin-bottom:4px;font-variant-numeric:tabular-nums">Серверийн файлын багтаамж: <strong>'+evBytes(u.bytes)+'</strong> / 1 GB ('+pct.toFixed(1)+' хувь, '+u.count+' файл)</div>'
+      +'<div style="height:8px;border-radius:4px;background:var(--border-row);overflow:hidden"><div style="height:100%;width:'+Math.max(1,pct)+'%;background:'+(warn?'var(--text-danger)':'var(--accent-cyan2)')+'"></div></div>'
+      +(warn?'<div style="font-size:12px;color:var(--text-danger);margin-top:4px">Багтаамж 80 хувиас давлаа — өмнөх улирлын нотлох баримтыг татаж аваад серверээс чөлөөлнө үү.</div>':'');
+  }
+  var stats=evidenceQuarterStats(), exp=S.data.evidenceExported||{};
+  var rows=stats.length?stats.map(function(s){
+    var e=exp[s.q];
+    return '<div style="display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:.5px solid var(--border-row);flex-wrap:wrap">'
+      +'<span style="font-size:12.5px;min-width:150px">'+evQuarterLabel(s.q)+'</span>'
+      +'<span style="font-size:12px;color:var(--text-muted);flex:1;font-variant-numeric:tabular-nums">Серверт '+s.onServer+' файл · '+evBytes(s.bytes)+(s.archived?' · компьютерт '+s.archived:'')+(e?' · татсан '+fmt(String(e.at).slice(0,10)):'')+'</span>'
+      +(s.onServer?'<button class="btn btn-g" style="font-size:12px" onclick="exportEvidenceQuarter('+jsq(s.q)+')"><i class="ti ti-download"></i>Компьютерт татах (.zip)</button>':'')
+      +(s.onServer&&e?'<button class="btn" style="font-size:12px;background:var(--danger-solid);color:#fff" onclick="releaseEvidenceQuarter('+jsq(s.q)+')"><i class="ti ti-trash"></i>Серверээс чөлөөлөх</button>':'')
+      +'</div>';
+  }).join(''):'<p style="font-size:12.5px;color:var(--text-dim)">Одоогоор нотлох баримт хавсаргаагүй байна.</p>';
+  return '<div class="card" style="margin-top:14px">'
+    +'<h3 style="font-size:14px;font-weight:500;margin-bottom:6px"><i class="ti ti-folder-down" style="margin-right:6px;color:var(--accent-cyan)"></i>Нотлох баримт — улирал бүр компьютерт хадгалах</h3>'
+    +'<p style="font-size:12.5px;color:var(--text-muted);margin-bottom:10px">Улирал дуусмагц тухайн улирлын нотлох баримтыг баримт бичиг, заалтаар хавтаслан ZIP файлаар татаж, компьютер эсвэл зөөврийн хард руугаа хуулна. Дараа нь "Серверээс чөлөөлөх" дарж зай гаргана — биелэлтийн текст, файлын нэр сайтад хэвээр үлдэнэ.</p>'
+    +'<div style="margin-bottom:10px">'+meter+'</div>'+rows+'</div>';
+}
+function evidenceQuarterNudgeHtml(){
+  if(!canFullyEditItem())return '';
+  var cur=evQuarterOf(new Date().toISOString());
+  var pending=evidenceQuarterStats().filter(function(s){return s.q<cur&&s.onServer>0;});
+  if(!pending.length)return '';
+  return '<div class="card" style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px;border-color:var(--accent-cyan)">'
+    +'<i class="ti ti-folder-down" style="font-size:20px;color:var(--accent-cyan)"></i>'
+    +'<div style="flex:1;min-width:220px;font-size:13px">'+pending.map(function(s){return evQuarterLabel(s.q);}).join(', ')+'-ын '+pending.reduce(function(a,s){return a+s.onServer;},0)+' нотлох баримт серверт байна. Компьютертаа татаж аваад серверээс чөлөөлнө үү.</div>'
+    +'<button class="btn btn-p" onclick="S.tab=\'admin\';S.adminSection=\'year\';goTop();render()"><i class="ti ti-arrow-right"></i>Нээх</button></div>';
+}
+// ── v163: TELEGRAM САНУУЛГА ─────────────────────────────────────────────────────
+// Өмнө нь Telegram зөвхөн сэтгэгдэл бичигдэхэд л мэдэгдэл явуулдаг байв. Одоо өдөрт 1 удаа Telegram холбосон
+// алба хаагч бүрт: хугацаа хэтэрсэн, 3 хоногийн дотор дуусах, буцаагдсан заалтыг сануулна. Биелэлтийг буцаахад
+// тухайн алба хаагчид шууд мэдэгдэнэ. Өдрийн давхардлыг app_data/tg_reminder_log мөрөөр шалгана (main-д бичихгүй).
+var TG_LOG_ID='tg_reminder_log';
+var APP_PUBLIC_URL='https://basjargalzoljargal-stack.github.io/ajliin-burtgel/';
+function tgSend(chatIds,text){
+  if(!chatIds||!chatIds.length)return Promise.resolve(false);
+  return fetch(SUPABASE_URL+'/functions/v1/notify-comment',{
+    method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+SUPABASE_ANON_KEY,'apikey':SUPABASE_ANON_KEY},
+    body:JSON.stringify({chatIds:chatIds,text:text})
+  }).then(function(r){return r.ok;}).catch(function(){return false;});
+}
+function tgDigestForStaff(s){
+  var t0=new Date(); t0.setHours(0,0,0,0);
+  function dd(iso){ var p=String(iso).split('-'); return Math.round((new Date(+p[0],+p[1]-1,+p[2])-t0)/86400000); }
+  var over=[],soon=[],ret=[];
+  getAllWorkItems().forEach(function(it){
+    var mine=String(it.staffId)===String(s.id)||(it.extraStaff||[]).some(function(x){return String(x)===String(s.id);});
+    if(!mine||it.done)return;
+    var title=String(it.text||it.content||'Заалт').slice(0,90);
+    if(it.reportStatus==='returned'){ ret.push(title); return; }
+    if(it.reportStatus==='submitted'||!isIsoDate(it.dueDate))return;
+    var d=dd(it.dueDate);
+    if(d<0&&d>=WEEK_AHEAD_STALE)over.push(title+' ('+fmt(it.dueDate)+')');
+    else if(d>=0&&d<=3)soon.push(title+' ('+(d===0?'өнөөдөр':d+' хоногийн дараа')+')');
+  });
+  if(!over.length&&!soon.length&&!ret.length)return '';
+  var lines=['Ажлын бүртгэл — сануулга'];
+  if(over.length)lines.push('','Хугацаа хэтэрсэн:'); over.slice(0,8).forEach(function(x){lines.push('• '+x);});
+  if(soon.length)lines.push('','3 хоногийн дотор дуусах:'); soon.slice(0,8).forEach(function(x){lines.push('• '+x);});
+  if(ret.length)lines.push('','Буцаагдсан, засах шаардлагатай:'); ret.slice(0,8).forEach(function(x){lines.push('• '+x);});
+  lines.push('',APP_PUBLIC_URL);
+  return lines.join('\n');
+}
+async function sendDueReminders(force){
+  if(!sbClient)return {error:'offline'};
+  var today=todayStr();
+  try{
+    var r=await sbClient.from('app_data').select('data').eq('id',TG_LOG_ID).maybeSingle();
+    var log=(r.data&&r.data.data)||{};
+    if(log.lastDate===today&&!force)return {skipped:'today'};
+    await sbClient.from('app_data').upsert({id:TG_LOG_ID,data:{lastDate:today,at:new Date().toISOString()},updated_at:new Date().toISOString(),updated_by:'tg-reminder'});
+  }catch(e){ return {error:(e&&e.message)||String(e)}; }
+  var sent=0, staff=(S.data.staff||[]).filter(function(s){return s.telegramChatId;});
+  for(var i=0;i<staff.length;i++){
+    var text=tgDigestForStaff(staff[i]);
+    if(text&&await tgSend([staff[i].telegramChatId],text))sent++;
+  }
+  return {sent:sent,linked:staff.length};
+}
+function tgNotifyReturned(it,reason){
+  try{
+    var staffList=S.data.staff||STAFF_LIST;
+    var ids=[it.staffId].concat(it.extraStaff||[]);
+    var chatIds=ids.map(function(sid){var s=staffList.find(function(x){return String(x.id)===String(sid);});return s&&s.telegramChatId?s.telegramChatId:null;}).filter(Boolean);
+    if(!chatIds.length)return;
+    tgSend(chatIds,'Ажлын бүртгэл — таны биелэлт буцаагдлаа:\n• '+String(it.text||it.content||'Заалт').slice(0,120)+'\nШалтгаан: '+reason+'\n\n'+APP_PUBLIC_URL);
+  }catch(e){}
+}
 function fulfillmentSectionHtml(source,lid,iid,it){
   var isAdmin=canFullyEditItem();
   var st=it.reportStatus||'';
@@ -3905,7 +4211,7 @@ function fulfillmentSectionHtml(source,lid,iid,it){
     }).join('')+'</div>'):'';
     cycleBlock='<div style="font-size:11.5px;color:var(--accent-indigo);background:var(--tint-indigo);border:.5px solid var(--accent-indigo);border-radius:8px;padding:8px 10px;margin-bottom:8px"><i class="ti ti-refresh" style="margin-right:4px"></i>Тогтмол заалт — '+progressLbl+nextCycleBtn+'</div>'+histList;
   }
-  return '<label class="fl">Биелэлт'+statusBadge+'</label>'+cycleBlock+returnBanner+field+submitBtn+'<div>'+aiBtn+'</div>';
+  return '<label class="fl">Биелэлт'+statusBadge+'</label>'+cycleBlock+returnBanner+field+evidenceListHtml(source,lid,it,locked)+submitBtn+'<div>'+aiBtn+'</div>';
 }
 function openWorkItemDetail(source,letterId,iid){
   var arr=getWorkItemArray(source,letterId||null); if(!arr)return;
@@ -4271,7 +4577,8 @@ function startNextFulfillmentCycle(source,letterId,iid){
   if(it.reportStatus!=='approved'){showToast('Одоогийн мөчлөг батлагдаагүй байна','var(--text-warn)');return;}
   if(!confirm('Батлагдсан биелэлтийг түүхэнд хадгалж, дараагийн мөчлөгийн шинэ биелэлт бичиж эхлэх үү? Энэ заалт дараагийн мөчлөг батлагдах хүртэл "Дуусаагүй" гэж тооцогдоно.'))return;
   if(!it.fulfillmentHistory)it.fulfillmentHistory=[];
-  it.fulfillmentHistory.push({id:genId(),text:it.fulfillment||'',submittedAt:it.reportSubmittedAt||null,approvedAt:it.reportApprovedAt||null,status:'approved',quality:it.qualityRating||''});
+  it.fulfillmentHistory.push({id:genId(),text:it.fulfillment||'',submittedAt:it.reportSubmittedAt||null,approvedAt:it.reportApprovedAt||null,status:'approved',quality:it.qualityRating||'',evidence:it.evidence||[]});
+  it.evidence=[];
   it.fulfillment='';it.reportStatus='';it.reportSubmittedAt=null;it.reportApprovedAt=null;it.reportReturnReason='';
   it.done=false;it.qualityRating='';
   saveData();
@@ -4301,6 +4608,7 @@ function openReviewModal(source,letterId,iid){
     +(parentLetter?distItemContextLine(parentLetter,it):'')
     +'<div style="font-size:12px;color:var(--text-muted);margin-bottom:12px"><i class="ti ti-user" style="margin-right:3px"></i>'+esc(staffOrPositionName(it.staffId)||'—')+(it.reportSubmittedAt?' &nbsp;·&nbsp; <i class="ti ti-calendar" style="margin-right:3px"></i>'+new Date(it.reportSubmittedAt).toLocaleString('mn-MN'):'')+'</div>'
     +'<label class="fl">Биелэлт (шаардлагатай бол засаад доор батлах эсвэл буцаана уу)</label><textarea id="rv_fulfillment" rows="4" style="width:100%;font-size:13px;border:.5px solid var(--border);border-radius:6px;padding:8px;font-family:inherit;margin-bottom:8px">'+esc(it.fulfillment||'')+'</textarea>'
+    +evidenceListHtml(source,lid,it,true)
     +'<label class="fl">Шалгуур/зорилтод хэр нийцсэн бэ (чанар)</label><select id="rv_quality" style="width:100%;font-size:13px;border:.5px solid var(--border);border-radius:6px;padding:8px;margin-bottom:12px">'
     +'<option value=""'+(!it.qualityRating?' selected':'')+'>— Үнэлээгүй —</option>'
     +'<option value="full"'+(it.qualityRating==='full'?' selected':'')+'>Бүрэн хангасан</option>'
@@ -4349,6 +4657,7 @@ function returnFulfillment(source,letterId,iid){
   it.reportStatus='returned';
   it.reportReturnReason=reason;
   saveData();
+  tgNotifyReturned(it,reason);
   closeModal();
   render();
   showToast('Алба хаагчид буцаалаа ✓','#059669');
@@ -4505,7 +4814,7 @@ var ADMIN_SECTIONS=[
   {id:'staff',label:'Алба хаагчийн бүртгэл',icon:'ti-users',desc:'Алба хаагч нэмэх, засах, устгах + Нэгтгэгч оноох'},
   {id:'gazar',label:'Газрууд',icon:'ti-map-pin',desc:'Орон нутгийн шийдвэр гүйцэтгэх газрын жагсаалт'},
   {id:'meta',label:'Бүлэг шинээр нээх',icon:'ti-folders',desc:'Баримт бичгийн бүлэг, дэд нэрсийг удирдах, шинэ бүлэг нээх'},
-  {id:'year',label:'Нөөц, шинэ он',icon:'ti-database-export',desc:'Серверийн нөөц, сэргээх, шинэ он эхлүүлэх'},
+  {id:'year',label:'Нөөц, шинэ он',icon:'ti-database-export',desc:'Серверийн нөөц, нотлох баримт татах, шинэ он эхлүүлэх'},
   {id:'danger',label:'Аюултай бүс',icon:'ti-alert-triangle',desc:'Мэдээлэл устгах, нөөцлөх — болгоомжтой ашиглана уу',danger:true}
 ];
 function adminMenuHtml(){
@@ -4758,7 +5067,7 @@ function yearBackupAdminHtml(){
     +'<p style="font-size:12.5px;color:var(--text-muted);margin-bottom:12px">Сайт 7 хоног бүр бүх өгөгдлийн нөөцийг серверт автоматаар хадгална (сүүлийн 8 долоо хоногийнх үлдэнэ). Компьютер солигдсон ч эндээс сэргээж болно.'+(S._lastServerBackupAt?' Сүүлийн нөөц: <strong>'+esc(new Date(S._lastServerBackupAt).toLocaleString('mn-MN'))+'</strong>.':'')+'</p>'
     +'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px"><button class="btn btn-p" onclick="manualServerBackup()"><i class="ti ti-device-floppy"></i>Одоо нөөц авах</button><button class="btn btn-g" onclick="downloadBackupFile()"><i class="ti ti-download"></i>Компьютерт татах (.json)</button></div>'
     +listHtml+'</div>';
-  return '<div class="page" style="margin-top:24px"><div class="page-hd"><h2>Админ — Нөөц, шинэ он</h2></div>'+yearCard+backupCard+'</div>';
+  return '<div class="page" style="margin-top:24px"><div class="page-hd"><h2>Админ — Нөөц, шинэ он</h2></div>'+yearCard+backupCard+evidenceAdminCardHtml()+'</div>';
 }
 // ── v162: Е-ДОКООС ИРСЭН БИЧГИЙН ХҮЛЭЭЛГИЙН ЖАГСААЛТ ─────────────────────────
 // Е-докийг уншдаг хуваарьт ажил (Едок-Бат) энэ сайтыг Chrome-д нээж edocInboxAdd([...]) дуудна —
@@ -6903,7 +7212,7 @@ function renderDashboard(){
   var wgPanel=workGroupsHomePanelHtml();
   var drPanel=directivesHomePanelHtml();
   var kpiPanel=homeKpiPanelHtml();
-  return`<div class="page"><div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:16px"><div><h2>Нүүр хуудас</h2><p style="font-size:13px;color:var(--text-muted);margin-top:4px">${new Date().toLocaleDateString('mn-MN',{weekday:'long',year:'numeric',month:'long',day:'numeric'})}</p></div><div>${uniBtn}</div></div>${fbBanner}${fbRespBanner}${reviewBanner}${consBanner}${newYearNudgeHtml()}${edocInboxBannerHtml()}${weekAheadPanelHtml()}${adviceHtml}
+  return`<div class="page"><div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:16px"><div><h2>Нүүр хуудас</h2><p style="font-size:13px;color:var(--text-muted);margin-top:4px">${new Date().toLocaleDateString('mn-MN',{weekday:'long',year:'numeric',month:'long',day:'numeric'})}</p></div><div>${uniBtn}</div></div>${fbBanner}${fbRespBanner}${reviewBanner}${consBanner}${newYearNudgeHtml()}${evidenceQuarterNudgeHtml()}${edocInboxBannerHtml()}${weekAheadPanelHtml()}${adviceHtml}
   <div class="card">
     <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:12px">
       <h3 style="font-size:14px;font-weight:500;margin:0"><i class="ti ti-list-check" style="color:var(--brand-planmon);margin-right:6px"></i>Бүх орсон төлөвлөгөө, үүргийн жагсаалт</h3>
