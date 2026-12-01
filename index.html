@@ -8910,22 +8910,24 @@ function renderCalendar(){
   (S.data.letters_in||[]).forEach(function(x){
     if(isLetterArchived(x))return;
     if(!letterRelevantToStaff(x,sf))return;
-    addEv(x.deadline,{label:(x.subject||'Бичиг'),color:'var(--brand-letters)',type:'Ирсэн бичгийн хариулах хугацаа'});
+    addEv(x.deadline,{label:(x.subject||'Бичиг'),color:'var(--brand-letters)',type:'Ирсэн бичгийн хариулах хугацаа',cat:'single',sub:'Ирсэн бичиг — хариулах хугацаа'});
   });
   // Тогтмол тайлангийн дараагийн хугацаа — ижил шалгуураар алба хаагчид хамаарах эсэхийг шалгана
   (S.data.letters_in||[]).forEach(function(x){
     if(!x.nextReportDueDate)return;
     if(isLetterArchived(x))return;
     if(!letterRelevantToStaff(x,sf))return;
-    addEv(x.nextReportDueDate,{label:'🔄 '+(x.subject||x.number||'Тогтмол тайлан'),color:'var(--accent-cyan2)',type:'Тогтмол тайлангийн дараагийн хугацаа ('+(REPORT_RECUR_LABELS[x.reportRecurrence]||'')+')'});
+    addEv(x.nextReportDueDate,{label:'🔄 '+(x.subject||x.number||'Тогтмол тайлан'),color:'var(--accent-cyan2)',type:'Тогтмол тайлангийн дараагийн хугацаа ('+(REPORT_RECUR_LABELS[x.reportRecurrence]||'')+')',cat:'recur',sub:'Тогтмол тайлан — '+(x.consolidatorId?(staffOrPositionName(x.consolidatorId)||'нэгтгэгч'):(REPORT_RECUR_LABELS[x.reportRecurrence]||'нэгтгэх'))});
   });
   // Events
-  (S.data.events||[]).forEach(function(x){addEv(x.date,{label:(x.title||'Үйл явдал'),color:'var(--text-warn)',type:x.type||'Үйл явдал'});});
+  (S.data.events||[]).forEach(function(x){if(x.archived)return;addEv(x.date,{label:(x.title||'Үйл явдал'),color:'var(--text-warn)',type:x.type||'Үйл явдал',cat:'single',sub:'Үйл явдал'+(x.type?' — '+x.type:'')});});
   // Хуваарилагдсан заалтуудын хугацаа — явуулах ёстой (шинэ ирсэн бичиг + хуучин 228 заалт нэгтгэсэн)
   getAllWorkItems().forEach(function(it){
     if(sf&&String(it.staffId)!==String(sf)&&!(it.extraStaff||[]).some(function(sid){return String(sid)===String(sf);}))return;
-    if(it.dueDate&&!it.done)addEv(it.dueDate,{label:(it.text||'Заалт'),color:'var(--brand-planmon)',type:'Явуулах ажил (заалт)'});
-    if(it.done&&it.doneDate)addEv(it.doneDate,{label:'✓ '+(it.text||'Заалт'),color:'var(--accent-indigo)',type:'Явуулсан/биелсэн'});
+    var _cat=it.recurring?'recur':'single', _who=staffOrPositionName(it.staffId)||'хуваарилаагүй';
+    var _sub=(it.recurring?'Тогтмол тайлан — ':(it._label?String(it._label).slice(0,40)+' — ':'Заалт — '))+_who;
+    if(it.dueDate&&!it.done)addEv(it.dueDate,{label:(it.text||'Заалт'),color:'var(--brand-planmon)',type:'Явуулах ажил (заалт)',cat:_cat,sub:_sub});
+    if(it.done&&it.doneDate)addEv(it.doneDate,{label:'✓ '+(it.text||'Заалт'),color:'var(--accent-indigo)',type:'Явуулсан/биелсэн',cat:_cat,sub:_sub+' · биелсэн'});
   });
   // "Илгээх хяналт"-ын мөчлөгийн явуулах хугацаа — байгууллагын хэмжээний үүрэг тул алба хаагчийн шүүлтээс
   // үл хамаарч (тодорхой нэг хүнд бус, тухайн төлөвлөгөө/тайланд) БҮГДЭД харагдана.
@@ -8943,7 +8945,7 @@ function renderCalendar(){
       // toISOString() UTC руу хөрвүүлэхэд Монголын UTC+8 бүсэд ЯМАГТ ӨМНӨХ өдөр рүү шилждэг (жиш нь Пүрэв→Лхагва).
       // Локал жил/сар/өдрийг шууд уншиж YYYY-MM-DD болгох нь зөв (sendmonIcsDateStr-тэй адил зарчим).
       var dueLocalStr=due.getFullYear()+'-'+(due.getMonth()+1<10?'0':'')+(due.getMonth()+1)+'-'+(due.getDate()<10?'0':'')+due.getDate();
-      addEv(dueLocalStr,{label:prefix+(meta.sheet||meta.short||('Төлөвлөгөө '+meta.num)),color:evColor,type:'Илгээх хяналт — '+(SEND_CADENCE_LABELS[track.cadence]||'')+' явуулах хугацаа'});
+      addEv(dueLocalStr,{label:prefix+(meta.sheet||meta.short||('Төлөвлөгөө '+meta.num)),color:evColor,type:'Илгээх хяналт — '+(SEND_CADENCE_LABELS[track.cadence]||'')+' явуулах хугацаа',cat:'org',sub:'Илгээх хяналт — байгууллагын хэмжээнд, '+(SEND_CADENCE_LABELS[track.cadence]||'')+(status==='overdue'?' · хоцорсон':(status==='sent'?' · явуулсан':''))});
     });
   });
 
@@ -8989,15 +8991,29 @@ function renderCalendar(){
 }
 // Өдөр дээр дархад тухайн өдрийн БҮХ (тасалгаагүй) зүйлийг жагсаасан цонх нээнэ — өмнө нь "+N дахин" гэж
 // зөвхөн товчлогдоод, дэлгэрэнгүйг харах боломжгүй байсныг шийдэв.
+var CAL_CATS={
+  recur:{color:'#2f9e6e',label:'Тогтмол тайлан — хувь хүний биелэлт',desc:'Алба хаагч заалтаа мөчлөг бүр хэдийг хүртэл биелүүлэх ёстойг хянана'},
+  org:{color:'#d4881c',label:'Илгээх хяналт — байгууллагын үүрэг',desc:'Байгууллага гадагш юу явуулах ёстойг мартахгүй байх'},
+  single:{color:'#8a93a6',label:'Ганц заалт / бичиг / үйл явдал',desc:'Нэг заалт, бичгийг хэзээ дуусгах ёстойг тэмдэглэнэ'}
+};
 function openCalDayModal(day){
   var evs=CAL_DAY_DATA[day]||[];
   var y=S.calYear,m=S.calMonth;
   var MN=['1-р сар','2-р сар','3-р сар','4-р сар','5-р сар','6-р сар','7-р сар','8-р сар','9-р сар','10-р сар','11-р сар','12-р сар'];
   var dateLabel=day+'-ны өдөр, '+MN[m]+', '+y+' он';
+  // v164: Хэрэглэгчийн дэмжсэн санал — модулиудыг нийлүүлэх, шинэ таб нэмэхгүй; аль хэдийн нэгддэг энэ өдрийн
+  // жагсаалтад мөр бүрийг 3 төрлөөр (Тогтмол тайлан = хувь хүний биелэлт, Илгээх хяналт = байгууллагын үүрэг,
+  // Ганц заалт/бичиг/үйл явдал) өнгөөр ялгаж, нэг мөр тайлбар, хажууд нь жижиг тайлбар (legend) харуулна.
   var rows=evs.length?evs.map(function(e){
-    return '<div style="display:flex;align-items:flex-start;gap:9px;padding:9px 0;border-bottom:.5px solid var(--border-faint)"><span style="width:9px;height:9px;border-radius:50%;background:'+e.color+';margin-top:5px;flex-shrink:0"></span><div style="min-width:0"><div style="font-size:11.5px;color:var(--text-muted);margin-bottom:2px">'+esc(e.type||'')+'</div><div style="font-size:13.5px;word-break:break-word">'+esc(e.fullLabel||e.label)+'</div></div></div>';
+    var c=CAL_CATS[e.cat]||CAL_CATS.single;
+    return '<div style="display:flex;align-items:flex-start;gap:9px;padding:9px 0;border-bottom:.5px solid var(--border-faint)"><span style="width:9px;height:9px;border-radius:50%;background:'+c.color+';margin-top:6px;flex-shrink:0"></span><div style="min-width:0"><div style="font-size:13.5px;font-weight:500;word-break:break-word">'+esc(e.fullLabel||e.label)+'</div><div style="font-size:11.5px;color:var(--text-muted);margin-top:2px">'+esc(e.sub||e.type||'')+'</div></div></div>';
   }).join(''):'<p style="color:var(--text-dim);font-size:13px">Энэ өдөр бүртгэлтэй зүйл алга.</p>';
-  document.getElementById('modal').innerHTML='<div class="mbg" onclick="if(event.target.classList.contains(\'mbg\'))closeModal()"><div class="mbox" style="width:540px;max-width:92vw;max-height:82vh;overflow:auto">'
+  var catLegend='<div style="flex:0 0 200px;min-width:180px;border-left:.5px solid var(--border);padding-left:14px">'
+    +'<div style="font-size:11px;color:var(--text-dim);margin-bottom:8px">Өнгөний тайлбар</div>'
+    +['recur','org','single'].map(function(k){var c=CAL_CATS[k];return '<div style="display:flex;gap:7px;align-items:flex-start;margin-bottom:9px"><span style="width:9px;height:9px;border-radius:50%;background:'+c.color+';margin-top:4px;flex-shrink:0"></span><div><div style="font-size:12px;font-weight:500">'+c.label+'</div><div style="font-size:11px;color:var(--text-dim);line-height:1.4">'+c.desc+'</div></div></div>';}).join('')
+    +'</div>';
+  rows='<div style="display:flex;gap:14px;flex-wrap:wrap"><div style="flex:1 1 260px;min-width:0">'+rows+'</div>'+(evs.length?catLegend:'')+'</div>';
+  document.getElementById('modal').innerHTML='<div class="mbg" onclick="if(event.target.classList.contains(\'mbg\'))closeModal()"><div class="mbox" style="width:720px;max-width:94vw;max-height:82vh;overflow:auto">'
     +'<h3 style="font-size:15px;font-weight:500;margin-bottom:2px">'+esc(dateLabel)+'</h3>'
     +'<div style="font-size:12px;color:var(--text-dim);margin-bottom:8px">'+evs.length+' зүйл</div>'
     +rows
