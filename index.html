@@ -393,6 +393,11 @@ textarea{resize:vertical}
 .cal-day{font-size:13px;font-weight:500;color:var(--text);margin-bottom:2px;}
 .cal-today .cal-day{color:var(--accent-cyan);font-weight:700;}
 .cal-ev{font-size:10px;padding:1px 4px;border-radius:3px;line-height:1.4;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.grp-tabs{display:flex;gap:4px;flex-wrap:wrap;margin:0 0 14px;padding:4px;background:var(--bg-inset);border:.5px solid var(--border);border-radius:10px;width:fit-content;max-width:100%}
+.grp-tab{display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border:none;border-radius:7px;background:transparent;color:var(--text-muted);font-size:13px;font-family:inherit;cursor:pointer}
+.grp-tab:hover{background:var(--bg-card);color:var(--text)}
+.grp-tab.active{background:var(--bg-card);color:var(--text);font-weight:500;box-shadow:var(--shadow-sm,0 1px 2px rgba(0,0,0,.08))}
+.grp-tab .nc{margin-left:2px}
 #loginGate{position:fixed;inset:0;z-index:9999;display:none;align-items:center;justify-content:center;background:var(--gate-grad)}
 .login-card{width:340px;max-width:90vw;background:var(--bg-card);border:.5px solid var(--border);border-radius:16px;padding:32px 28px;box-shadow:var(--shadow-lg)}
 .login-card h2{margin:10px 0 4px;font-size:18px;text-align:center;color:var(--text)}
@@ -516,7 +521,7 @@ const NAVS=[
   {id:'planmon',label:'Төлөвлөгөөний хяналт',icon:'ti-list-check',color:'var(--brand-planmon)',group:'Бичиг, төлөвлөгөө'},
   {id:'sendmon',label:'Илгээх хяналт',icon:'ti-send',color:'var(--text-warn2)',group:'Бичиг, төлөвлөгөө'},
   {id:'archive',label:'Архив',icon:'ti-archive',color:'var(--text-muted)',group:'Бичиг, төлөвлөгөө'},
-  {id:'biyelelt',label:'Ажлын биелэлт',icon:'ti-clipboard-check',color:'var(--accent-cyan)',group:'Тайлан, дүн шинжилгээ'},
+  {id:'biyelelt',label:'7 хоногийн биелэлт',icon:'ti-clipboard-check',color:'var(--accent-cyan)',group:'Тайлан, дүн шинжилгээ'},
   {id:'reportfill',label:'Тайлан',icon:'ti-report',color:'var(--accent-cyan)',group:'Тайлан, дүн шинжилгээ'},
   {id:'summary',label:'Дүгнэлт',icon:'ti-chart-bar',color:'var(--brand-summary)',group:'Тайлан, дүн шинжилгээ'},
   {id:'events',label:'Үйл явдал',icon:'ti-calendar-stats',color:'var(--text-warn)',group:'Тайлан, дүн шинжилгээ'},
@@ -527,6 +532,42 @@ const NAVS=[
   {id:'lawlib',label:'Хууль, журам',icon:'ti-scale',color:'var(--brand-lawlib)',group:'Нөөц'},
   {id:'admin',label:'Админ',icon:'ti-settings',color:'var(--text-danger)'},
 ];
+// v167: Зүүн цэсэнд 16 биш 6 бүлэг. Бүлэг дотроо хуудасны дээд талын товчоор шилжинэ. Бүх хуудас хэвээр.
+const NAV_GROUPS=[
+  {id:'g_home',label:'Нүүр',icon:'ti-layout-dashboard',color:'var(--brand-dashboard)',tabs:['dashboard','calendar','summary']},
+  {id:'g_docs',label:'Бичиг, төлөвлөгөө',icon:'ti-inbox',color:'var(--brand-letters)',tabs:['letters_in','planmon','archive']},
+  {id:'g_report',label:'Биелэлт, тайлан',icon:'ti-report',color:'var(--accent-cyan)',tabs:['reportfill','sendmon','events','biyelelt']},
+  {id:'g_wg',label:'Ажлын хэсэг',icon:'ti-users-group',color:'var(--accent-indigo)',tabs:['workgroups']},
+  {id:'g_law',label:'Хууль, журам',icon:'ti-scale',color:'var(--brand-lawlib)',tabs:['lawlib']},
+  {id:'g_admin',label:'Админ',icon:'ti-settings',color:'var(--text-danger)',tabs:['admin']}
+];
+// v167: Kanban, AI туслах, Файл хуудсуудыг цэснээс авсан (код хэвээр — буцааж нэмэх бол дээрх tabs-д id-г нь бичнэ)
+var WEEKLY_REPORT_URL='https://basjargalzoljargal-stack.github.io/weekly-report/';
+function navCount(n){
+  try{ return n.id==='dashboard'?(getMyPendingFeedbackRequests().length+getMyFeedbackResponseUpdates().length):n.id==='reportfill'?(myReportWorkItems().filter(function(it){return !it.fulfillment;}).length+pendingConsolidateCountTotal()+reviewableItems().length):n.id==='letters_in'?(S.data.letters_in||[]).filter(function(it){return !isLetterArchived(it)&&!isLetterRecurring(it)&&!isLetterCategorized(it);}).length:n.id==='archive'?0:n.id==='workgroups'?activeWorkGroups().length:n.id==='lawlib'?activeLawlibCount():n.id==='events'?(S.data.events||[]).filter(function(it){return !it.archived;}).length:(S.data[n.id]?S.data[n.id].length:0); }catch(e){ return 0; }
+}
+function navById(id){return NAVS.find(function(n){return n.id===id;});}
+function navTabVisible(id){return (id!=='admin'||canSeeAdminTab())&&(id!=='sendmon'||canFullyEditItem());}
+function navGroupOf(tab){return NAV_GROUPS.find(function(g){return g.tabs.indexOf(tab)>-1;})||null;}
+function openWeeklyReport(){window.open(WEEKLY_REPORT_URL,'_blank');}
+function openNavGroup(gid){
+  var g=NAV_GROUPS.find(function(x){return x.id===gid;}); if(!g)return;
+  var vis=g.tabs.filter(function(t){return navTabVisible(t)&&t!=='biyelelt';});
+  if(!S._navLast)S._navLast={};
+  var t=S._navLast[gid]; if(!t||vis.indexOf(t)===-1)t=vis[0];
+  if(t)setTab(t);
+}
+// Бүлгийн доторх хуудсуудын товч (хуудасны дээд хэсэгт)
+function navSubTabsHtml(){
+  var g=navGroupOf(S.tab); if(!g)return '';
+  var vis=g.tabs.filter(navTabVisible); if(vis.length<2)return '';
+  return '<div class="grp-tabs">'+vis.map(function(t){
+    var n=navById(t); if(!n)return '';
+    var c=navCount(n), cnt=c>0?' <span class="nc">'+c+'</span>':'';
+    if(t==='biyelelt')return '<button class="grp-tab" onclick="openWeeklyReport()" title="7 хоногийн тайлангийн систем шинэ цонхонд нээгдэнэ"><i class="ti '+n.icon+'"></i>'+esc(n.label)+' <i class="ti ti-external-link" style="font-size:11px;opacity:.6"></i></button>';
+    return '<button class="grp-tab'+(S.tab===t?' active':'')+'" onclick="setTab(\''+t+'\')"><i class="ti '+n.icon+'"></i>'+esc(n.label)+cnt+'</button>';
+  }).join('')+'</div>';
+}
 const NC={dashboard:'var(--brand-dashboard)',calendar:'var(--tint-cyan-border)',letters_in:'var(--brand-letters)',events:'var(--text-warn)',planmon:'var(--brand-planmon)',ai:'var(--brand-ai)',summary:'var(--brand-summary)',admin:'var(--text-danger)'};
 const WEEKDAYS=['Даваа','Мягмар','Лхагва','Пүрэв','Баасан','Бямба','Ням'];
 const MONTHS=['1-р сар','2-р сар','3-р сар','4-р сар','5-р сар','6-р сар','7-р сар','8-р сар','9-р сар','10-р сар','11-р сар','12-р сар'];
@@ -1902,7 +1943,7 @@ async function startSession(token,staffId,isAdminLogin){
   S.loginError=null;S.adminLoginError=null;S.loginShowAdmin=false;S.reportDocKey=null;
   try{localStorage.setItem('ajl_login_uid',S.currentUser);}catch(e){}
   // v165: шууд холбоос — жиш. .../ajliin-burtgel/#biyelelt нь нэвтэрсний дараа тэр хэсгийг шууд нээнэ
-  try{var _h=decodeURIComponent((location.hash||'').slice(1));if(_h&&NAVS.some(function(n){return n.id===_h;}))S.tab=_h;}catch(e){}
+  try{var _h=decodeURIComponent((location.hash||'').slice(1));if(_h==='biyelelt'){location.replace(WEEKLY_REPORT_URL);}else if(_h&&NAVS.some(function(n){return n.id===_h;}))S.tab=_h;}catch(e){}
   S._sessionChecking=false;
   render();
   await initSupabase();
@@ -7097,8 +7138,15 @@ function renderNav(){
   var _me=staffById(Number(S.currentUser));
   document.getElementById('nav-user').textContent=_me?_me.name:'';
   document.getElementById('nav-total').textContent='Нийт: '+Object.values(S.data).flat().length+' бүртгэл';
+  if(S.tab&&navGroupOf(S.tab)){ if(!S._navLast)S._navLast={}; S._navLast[navGroupOf(S.tab).id]=S.tab; }
+  document.getElementById('nav-items').innerHTML=NAV_GROUPS.map(function(g){
+    var vis=g.tabs.filter(navTabVisible); if(!vis.length)return '';
+    var active=vis.indexOf(S.tab)>-1;
+    var c=vis.reduce(function(a,t){var n=navById(t);return a+(n&&t!=='biyelelt'?navCount(n):0);},0);
+    return '<button class="nb'+(active?' active':'')+'" onclick="openNavGroup(\''+g.id+'\')"><i class="ti '+g.icon+'" style="color:'+(active?g.color:'var(--nav-icon-dim)')+'"></i>'+esc(g.label)+(c>0?'<span class="nc">'+c+'</span>':'')+'</button>';
+  }).join('');
   var _navPrevGroup=null;
-  document.getElementById('nav-items').innerHTML=NAVS.filter(function(n){return (n.id!=='admin'||canSeeAdminTab())&&(n.id!=='sendmon'||canFullyEditItem());}).map(n=>{
+  if(false)document.getElementById('nav-items').innerHTML=NAVS.filter(function(n){return (n.id!=='admin'||canSeeAdminTab())&&(n.id!=='sendmon'||canFullyEditItem());}).map(n=>{
     // v157: холбоотой табуудыг (Бичиг/төлөвлөгөө, Тайлан/дүн шинжилгээ, Нөөц) жижиг гарчигтай бүлэг болгон
     // цэгцэлж, нүсэр харагдахыг багасгав — n.group солигдох бүрт шинэ гарчиг шигтгэнэ, бусад логик хэвээр.
     var _sep='';
@@ -7109,7 +7157,7 @@ function renderNav(){
     if(n.id==='biyelelt'){
       return _sep+'<button class="nb" onclick="window.open(\'https://basjargalzoljargal-stack.github.io/weekly-report/\',\'_blank\')" title="Өдөр тутам болон 7 хоногийн биелэлт нэгтгэдэг тусдаа систем рүү шинэ цонхонд орно"><i class="ti '+n.icon+'" style="color:var(--nav-icon-dim)"></i>'+n.label+' ↗</button>';
     }
-    const cntNum=n.id==='dashboard'?(getMyPendingFeedbackRequests().length+getMyFeedbackResponseUpdates().length):n.id==='reportfill'?(myReportWorkItems().filter(function(it){return !it.fulfillment;}).length+pendingConsolidateCountTotal()+reviewableItems().length):n.id==='letters_in'?(S.data.letters_in||[]).filter(function(it){return !isLetterArchived(it)&&!isLetterRecurring(it)&&!isLetterCategorized(it);}).length:n.id==='archive'?0:n.id==='workgroups'?activeWorkGroups().length:n.id==='lawlib'?activeLawlibCount():n.id==='events'?(S.data.events||[]).filter(function(it){return !it.archived;}).length:(S.data[n.id]?S.data[n.id].length:0);
+    const cntNum=navCount(n);
     const cnt=cntNum>0?'<span class="nc">'+cntNum+'</span>':'';
     return _sep+'<button class="nb'+(S.tab===n.id?' active':'')+'" onclick="setTab(\''+n.id+'\')"><i class="ti '+n.icon+'" style="color:'+(S.tab===n.id?n.color:'var(--nav-icon-dim)')+'"></i>'+n.label+cnt+'</button>';
   }).join('');
@@ -9962,6 +10010,10 @@ function renderMain(){
     else if(S.tab==='lawlib')m.innerHTML=renderLawlib();
     else if(S.tab==='admin')m.innerHTML=canSeeAdminTab()?renderAdmin():'<div class="page"><div class="card"><p style="font-size:13px;color:var(--text-muted)"><i class="ti ti-lock" style="margin-right:6px;color:var(--text-danger)"></i>Танд Админ хэсгийг харах эрх байхгүй байна. Зөвхөн Админ эрхтэй хүн энд орж болно.</p></div></div>';
     else m.innerHTML=renderList();
+    if(!(S.tab==='letters_in'&&S.wizardLetterId)){
+      var _st=navSubTabsHtml();
+      if(_st){ var _pg=m.querySelector('.page'); (_pg||m).insertAdjacentHTML('afterbegin',_st); }
+    }
   } catch(e) {
     m.innerHTML='<div style="padding:20px;background:var(--tint-danger);border-radius:8px;color:var(--text-danger);font-size:13px"><strong>Алдаа:</strong> '+e.message+'<br><small>'+e.stack+'</small></div>';
     console.error('renderMain error:', e);
