@@ -2109,6 +2109,29 @@ function arrayBufferToBase64(buf){
 // өөрчлөгдөхгүй хэвээр байна. Storage bucket ("attachments" нэртэй, Public + anon эрхтэй) урьдчилан
 // Supabase dashboard дээр үүсгэгдсэн байх шаардлагатай.
 var FILE_STORAGE_BUCKET='attachments';
+// v166: Хавсралт файлууд нууц (private) хадгалагдана. Өгөгдөлд хадгалсан "storageUrl" нь зөвхөн байршлын
+// тэмдэг — нээх үед нэвтэрсэн хүний түлхүүрээр 10 минутын түр холбоос (signed URL) гаргаж нээнэ.
+var STORAGE_PUBLIC_PREFIX=SUPABASE_URL+'/storage/v1/object/public/'+FILE_STORAGE_BUCKET+'/';
+function storagePathFromUrl(u){ u=String(u||''); return u.indexOf(STORAGE_PUBLIC_PREFIX)===0?decodeURIComponent(u.slice(STORAGE_PUBLIC_PREFIX.length).split('?')[0]):null; }
+async function signedStorageUrl(u){
+  var p=storagePathFromUrl(u);
+  if(!p||!sbClient) return u;
+  var r=await sbClient.storage.from(FILE_STORAGE_BUCKET).createSignedUrl(p,600);
+  if(r.error||!r.data||!r.data.signedUrl) throw new Error((r.error&&r.error.message)||'signed url');
+  return r.data.signedUrl;
+}
+document.addEventListener('click',function(ev){
+  var a=ev.target&&ev.target.closest?ev.target.closest('a[href]'):null;
+  if(!a||!storagePathFromUrl(a.getAttribute('href'))) return;
+  ev.preventDefault();
+  var w=window.open('about:blank','_blank');
+  signedStorageUrl(a.getAttribute('href')).then(function(url){
+    if(w&&!w.closed) w.location.href=url; else window.location.href=url;
+  }).catch(function(){
+    if(w&&!w.closed) w.close();
+    showToast('Файлыг нээж чадсангүй — дахин нэвтэрч үзнэ үү','var(--text-danger)');
+  });
+},true);
 var FILE_STORAGE_MAX_BYTES=50*1024*1024; // v163: 25→50MB (Supabase үнэгүй багцын дээд хэмжээ, 2026.12.01 тестээр баталгаажсан); // 25MB — endless өсгөх боломжтой ч Supabase-ийн анхны хязгаараас хэтрэхгүй байлгав
 var FILE_MIME_BY_EXT={
   pdf:'application/pdf',
@@ -2423,7 +2446,9 @@ function toggleFilePreview(pid){
     var f=FILE_PREVIEW_REG[pid];
     if(!f)return;
     if(f.storageUrl&&f.ext==='pdf'){
-      el.innerHTML='<iframe src="'+f.storageUrl+'" style="width:100%;height:420px;border:none;border-radius:8px;background:#fff"></iframe>';
+      el.innerHTML='<div style="font-size:12px;color:var(--text-muted)">Ачаалж байна…</div>';
+      signedStorageUrl(f.storageUrl).then(function(url){ el.innerHTML='<iframe src="'+esc(url)+'" style="width:100%;height:420px;border:none;border-radius:8px;background:#fff"></iframe>'; })
+        .catch(function(){ el.innerHTML='<div style="font-size:12px;color:var(--text-danger)">Файлыг нээж чадсангүй</div>'; });
     }else if(f.ext==='pdf'){
       el.innerHTML='<div style="font-size:11.5px;color:var(--text-warn);margin-bottom:6px"><i class="ti ti-alert-triangle" style="margin-right:4px"></i>Анхны PDF файлын хуулбар хадгалагдаагүй (25MB-с том байсан, интернэт тасарсан үед оруулсан, эсвэл файл татах боломж нэмэгдэхээс өмнө бүртгэгдсэн) тул урьдчилан харах боломжгүй — доор олдсон текстийг харуулж байна:</div><div class="file-viewer" style="max-height:300px">'+esc((f.text||'').slice(0,4000))+'</div>';
     }else{
@@ -4104,7 +4129,7 @@ async function exportEvidenceQuarter(q){
   for(var i=0;i<list.length;i++){
     var x=list[i];
     try{
-      var resp=await fetch(x.e.storageUrl); if(!resp.ok)throw new Error('HTTP '+resp.status);
+      var resp=await fetch(await signedStorageUrl(x.e.storageUrl)); if(!resp.ok)throw new Error('HTTP '+resp.status);
       var data=new Uint8Array(await resp.arrayBuffer());
       var path=evSafeName(x.doc,70)+'/'+evSafeName(x.it.text||x.it.content||'Заалт',60)+'/'+evSafeName(x.e.name,90);
       if(used[path]){var k=2;while(used[path.replace(/(\.[^.\/]*)?$/,' ('+k+')$1')])k++;path=path.replace(/(\.[^.\/]*)?$/,' ('+k+')$1');}
@@ -4202,7 +4227,7 @@ var APP_PUBLIC_URL='https://basjargalzoljargal-stack.github.io/ajliin-burtgel/';
 function tgSend(chatIds,text){
   if(!chatIds||!chatIds.length)return Promise.resolve(false);
   return fetch(SUPABASE_URL+'/functions/v1/notify-comment',{
-    method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+SUPABASE_ANON_KEY,'apikey':SUPABASE_ANON_KEY},
+    method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+SUPABASE_ANON_KEY,'apikey':SUPABASE_ANON_KEY,'x-ajl-session':getSessionToken()},
     body:JSON.stringify({chatIds:chatIds,text:text})
   }).then(function(r){return r.ok;}).catch(function(){return false;});
 }
@@ -5673,7 +5698,7 @@ function notifyOpinionRequestEmails(letter,targetIds,deadline){
     var me=currentStaffObj();
     fetch(SUPABASE_URL+'/functions/v1/notify-opinion-request',{
       method:'POST',
-      headers:{'Content-Type':'application/json','Authorization':'Bearer '+SUPABASE_ANON_KEY,'apikey':SUPABASE_ANON_KEY},
+      headers:{'Content-Type':'application/json','Authorization':'Bearer '+SUPABASE_ANON_KEY,'apikey':SUPABASE_ANON_KEY,'x-ajl-session':getSessionToken()},
       body:JSON.stringify({
         emails:emails,
         subject:letter.subject||letter.number||'Ирсэн бичиг',
@@ -8340,7 +8365,7 @@ function notifyRelevantStaffTelegram(entityType,entityId,comment){
     var text=(author?author.name:'Хэрэглэгч')+' танд хамаарах "'+label+'" дээр сэтгэгдэл бичлээ:\n'+(comment&&comment.text?comment.text:'(файл хавсаргасан)');
     fetch(SUPABASE_URL+'/functions/v1/notify-comment',{
       method:'POST',
-      headers:{'Content-Type':'application/json','Authorization':'Bearer '+SUPABASE_ANON_KEY,'apikey':SUPABASE_ANON_KEY},
+      headers:{'Content-Type':'application/json','Authorization':'Bearer '+SUPABASE_ANON_KEY,'apikey':SUPABASE_ANON_KEY,'x-ajl-session':getSessionToken()},
       body:JSON.stringify({chatIds:chatIds,text:text})
     }).catch(function(e){});
   }catch(e){}
