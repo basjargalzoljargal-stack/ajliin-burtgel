@@ -3387,7 +3387,162 @@ function splitClauseCandidates(fileObj){
   // 5) сүүлчийн эргэлт — бүх текстийг нэг заалт болгож харуулна, ингэснээр хэрэглэгч дор хаяж агуулгыг харж гараар засах боломжтой болно
   return text.trim()?[text.trim()]:[];
 }
-function autoSplitLetter(letterId){
+// ── v168: ТӨЛӨВЛӨГӨӨНИЙ WORD ХҮСНЭГТИЙГ ЗААЛТ БОЛГОХ ─────────────────────────────────────────
+// Төлөвлөгөө ихэвчлэн "Д/д | Арга хэмжээ | Шалгуур | Хугацаа | Хариуцах" хүснэгттэй ирдэг. Өмнө нь зөвхөн
+// бичвэрийг "1. 2. 3."-аар таслаж, шалгуур/хугацаа/хариуцагчийг мөр бүрээр гараар бөглөх шаардлагатай байв.
+// Одоо Word хүснэгтийн багана бүрийг зөв талбарт нь буулгана; танигдаагүй баганыг нэрээр нь нэмэлт багана болгоно.
+function ptNorm(s){return String(s||'').replace(/\s+/g,' ').trim();}
+function ptTableGrid(tbl){
+  var grid=[],rows=tbl.querySelectorAll(':scope > thead > tr, :scope > tbody > tr, :scope > tr');
+  for(var r=0;r<rows.length;r++){
+    if(!grid[r])grid[r]=[];
+    var c=0,cells=rows[r].children;
+    for(var k=0;k<cells.length;k++){
+      while(grid[r][c]!==undefined)c++;
+      var v=ptNorm(cells[k].textContent),cs=+cells[k].getAttribute('colspan')||1,rs=+cells[k].getAttribute('rowspan')||1;
+      for(var dr=0;dr<rs;dr++){ if(!grid[r+dr])grid[r+dr]=[]; for(var dc=0;dc<cs;dc++){ grid[r+dr][c+dc]=(dc===0?v:(cs>1?'\u0000':v)); } }
+      c+=cs;
+    }
+  }
+  return grid.map(function(row){var o=[];for(var i=0;i<row.length;i++)o.push(row[i]===undefined?'':row[i]);return o;});
+}
+var PT_KW=/арга\s*хэмжээ|хугацаа|хариуцах|шалгуур|д\/д|^№$|үр\s*дүн|гүйцэтгэх/i;
+function ptRole(label){
+  var l=label.toLowerCase();
+  if(/^(д\/?д|№|д\.\s*д\.?|дд)$/.test(l))return 'num';
+  if(/шалгуур|үр\s*дүн/.test(l))return 'criteria';
+  if(/хугацаа/.test(l))return 'due';
+  if(/хариуцах|гүйцэтгэх|хариуцагч/.test(l))return 'resp';
+  if(/арга\s*хэмжээ/.test(l))return 'text';
+  return 'other';
+}
+var PT_ROMAN={I:1,II:2,III:3,IV:4};
+function ptParseDue(raw,defYear){
+  var t=String(raw||''),m,y=defYear;
+  var ym=t.match(/(20\d{2})/); if(ym)y=+ym[1];
+  function iso(Y,M,D){var dd=new Date(Y,M-1,D);if(isNaN(dd)||dd.getMonth()!==M-1)return '';return Y+'-'+String(M).padStart(2,'0')+'-'+String(D).padStart(2,'0');}
+  function eom(Y,M){return iso(Y,M,new Date(Y,M,0).getDate());}
+  if((m=t.trim().match(/^(\d{1,2})\s*(?:сар)?$/))&&+m[1]>=1&&+m[1]<=12)return eom(y,+m[1]);
+  if((m=t.match(/(20\d{2})\s*[.\-\/]\s*(\d{1,2})\s*[.\-\/]\s*(\d{1,2})/)))return iso(+m[1],+m[2],+m[3]);
+  if((m=t.match(/(\d{1,2})\s*(?:дугаар|-?р)?\s*сарын\s*(\d{1,2})/)))return iso(y,+m[1],+m[2]);
+  var q=t.match(/\b(IV|III|II|I)\b(?=[^A-Za-z]*улирал)/g)||t.match(/\b(IV|III|II|I)\s*[-–]\s*(IV|III|II|I)\b/);
+  if(q){var last=q[q.length-1].replace(/[^IV]/g,'');if(PT_ROMAN[last])return eom(y,PT_ROMAN[last]*3);}
+  if((m=t.match(/(\d)\s*(?:дүгээр|дугаар|-?р)?\s*улирал/)))return eom(y,Math.min(4,+m[1])*3);
+  if(/эхний\s*хагас|I\s*хагас|1\s*-?р\s*хагас/i.test(t))return eom(y,6);
+  if(/хагас\s*жил/i.test(t))return eom(y,12);
+  var ms=t.match(/(\d{1,2})\s*(?:дугаар|дүгээр|-?р)?\s*сар/g);
+  if(ms){var lm=+ms[ms.length-1].match(/\d{1,2}/)[0];if(lm>=1&&lm<=12)return eom(y,lm);}
+  if(/жилд|жилийн\s*турш|оны\s*турш|жилдээ|онд/i.test(t))return eom(y,12);
+  return '';
+}
+function ptMatchResp(raw){
+  var t=String(raw||'').toLowerCase(),res={dept:'',staffId:'',extraStaff:[]};
+  if(!t)return res;
+  Object.keys(DEPT_NAMES).forEach(function(code){
+    if(res.dept||code==='Бусад')return;
+    var nm=DEPT_NAMES[code].toLowerCase(),key=nm.split(/[ ,]+/).slice(0,2).join(' ');
+    if(t.indexOf(nm)>-1||t.indexOf(key)>-1||new RegExp('(^|[^а-яөүa-z])'+code.toLowerCase()+'([^а-яөүa-z]|$)').test(t))res.dept=code;
+  });
+  var hits=[];
+  (S.data.staff||[]).forEach(function(s){
+    var parts=String(s.name||'').split(/\s+/),given=(parts[parts.length-1]||'').toLowerCase();
+    if(given.length>=4&&t.indexOf(given)>-1)hits.push(s);
+  });
+  if(hits.length){res.staffId=String(hits[0].id);res.extraStaff=hits.slice(1).map(function(s){return String(s.id);});if(!res.dept)res.dept=hits[0].dept||'';}
+  return res;
+}
+// HTML (mammoth) → {items:[...], extraCols:[...]}
+function parsePlanTablesHtml(html,defYear){
+  var doc=new DOMParser().parseFromString('<div>'+html+'</div>','text/html');
+  var out=[],extraCols=[];
+  doc.querySelectorAll('table').forEach(function(tbl){
+    if(tbl.parentElement&&tbl.parentElement.closest('table'))return;
+    var g=ptTableGrid(tbl); if(g.length<2)return;
+    var h=-1;
+    for(var r=0;r<Math.min(4,g.length);r++){ if(g[r].filter(function(c){return PT_KW.test(c);}).length>=2){h=r;break;} }
+    if(h<0)return;
+    var labels=g[h].map(function(c){return c==='\u0000'?'':c;});
+    var start=h+1;
+    // 2 түвшний гарчиг (жиш. "Эхний хагас жил | Сүүлийн хагас жил")
+    if(g[start]&&!/^\d+\.?$/.test(g[start][0]||'')&&g[start].every(function(c){return c.length<40;})&&g[start].some(function(c){return c&&c!=='\u0000'&&!/^\d+$/.test(c);})&&g[start].some(function(c){return !c||c==='\u0000'||c===g[h][g[start].indexOf(c)];})){
+      labels=labels.map(function(l,i){var s=g[start][i];return (s&&s!=='\u0000'&&s!==l&&!/^\d+$/.test(s))?(l?l+' — '+s:s):l;});
+      start++;
+    }
+    // баганын дугаарын мөр (1 | 2 | 3 ...)
+    while(g[start]&&g[start].some(function(c){return /^\d{1,2}$/.test(c);})&&g[start].every(function(c,i){return !c||c==='\u0000'||/^\d{1,2}$/.test(c)||c===g[h][i];}))start++;
+    var roles=labels.map(ptRole),textCol=roles.indexOf('text');
+    if(textCol<0){ // "арга хэмжээ" байхгүй бол хамгийн урт бичвэртэй, танигдаагүй багана
+      var best=-1,bl=0;
+      labels.forEach(function(l,i){ if(roles[i]!=='other')return; var len=g.slice(start).reduce(function(a,row){return a+((row[i]||'').length);},0); if(len>bl){bl=len;best=i;} });
+      if(best<0)return; textCol=best; roles[best]='text';
+    }
+    var dueCols=roles.map(function(r,i){return r==='due'?i:-1;}).filter(function(i){return i>-1;});
+    var dueCol=dueCols.length>1?(dueCols.find(function(i){return /дуусах/i.test(labels[i]);})||dueCols[dueCols.length-1]):dueCols[0];
+    dueCols.forEach(function(i){ if(i!==dueCol)roles[i]='other'; });
+    ['criteria','resp'].forEach(function(rn){var first=roles.indexOf(rn);roles.forEach(function(r,i){if(r===rn&&i!==first)roles[i]='other';});});
+    labels.forEach(function(l,i){ if(roles[i]==='other'&&l&&extraCols.indexOf(l)===-1)extraCols.push(l); });
+    for(var ri=start;ri<g.length;ri++){
+      var row=g[ri],vals=row.filter(function(c){return c&&c!=='\u0000';});
+      if(!vals.length)continue;
+      var uniq=vals.filter(function(v,i,a){return a.indexOf(v)===i;});
+      var numOnly=(row[roles.indexOf('num')]||'');
+      if(uniq.length===1&&uniq[0].length>2&&!/^\d+\.?$/.test(uniq[0])&&(row.some(function(c){return c==='\u0000';})||row.indexOf(uniq[0])!==textCol)){
+        out.push({isHeader:true,text:uniq[0].slice(0,300)}); continue;
+      }
+      var text=row[textCol]||''; if(!text||text==='\u0000')continue;
+      var it={text:text.slice(0,1200),criteria:'',dueDate:'',dept:'',staffId:'',extraStaff:[],extra:{}};
+      var ci=roles.indexOf('criteria'); if(ci>-1&&row[ci]&&row[ci]!=='\u0000')it.criteria=row[ci];
+      if(dueCol!==undefined&&dueCol>-1){ var dr=row[dueCol]||''; it.dueDate=ptParseDue(dr,defYear); if(dr&&!it.dueDate){ var dl='Хугацаа (бичгээр)'; it.extra[dl]=dr; if(extraCols.indexOf(dl)===-1)extraCols.push(dl);} }
+      var rc=roles.indexOf('resp');
+      if(rc>-1&&row[rc]){ var mt=ptMatchResp(row[rc]); it.dept=mt.dept;it.staffId=mt.staffId;it.extraStaff=mt.extraStaff; if(!mt.dept&&!mt.staffId){var rl='Хариуцах (бичгээр)';it.extra[rl]=row[rc];if(extraCols.indexOf(rl)===-1)extraCols.push(rl);} }
+      labels.forEach(function(l,i){ if(roles[i]==='other'&&l&&row[i]&&row[i]!=='\u0000')it.extra[l]=row[i]; });
+      if(numOnly&&/^\d/.test(numOnly)&&!/^\d+[\.\)]?\s/.test(it.text))it.num=numOnly;
+      out.push(it);
+    }
+  });
+  return {items:out,extraCols:extraCols};
+}
+async function planTableItemsFromFile(f,defYear){
+  if(!f||String(f.ext||'').toLowerCase()!=='docx'||!f.storageUrl||!window.mammoth)return null;
+  var url=await signedStorageUrl(f.storageUrl);
+  var resp=await fetch(url); if(!resp.ok)return null;
+  var buf=await resp.arrayBuffer();
+  var r=await mammoth.convertToHtml({arrayBuffer:buf});
+  var parsed=parsePlanTablesHtml(r.value||'',defYear);
+  return parsed.items.filter(function(x){return !x.isHeader;}).length?parsed:null;
+}
+
+async function autoSplitLetter(letterId){
+  var letter=findLetter(letterId); if(!letter)return;
+  var docx=(letter.files||[]).filter(function(f){return String(f.ext||'').toLowerCase()==='docx'&&f.storageUrl;});
+  if(docx.length&&window.mammoth&&sbClient){
+    var yy=String(letter.subject||'').match(/(20\d{2})\s*он/); var defYear=yy?+yy[1]:(letter.date?+String(letter.date).slice(0,4):new Date().getFullYear());
+    showToast('Word хүснэгтийг уншиж байна…','var(--accent-indigo)');
+    var added=0,heads=0,cols=[];
+    for(var i=0;i<docx.length;i++){
+      var p=null; try{ p=await planTableItemsFromFile(docx[i],defYear); }catch(e){ p=null; }
+      if(!p)continue;
+      if(!letter.distItems)letter.distItems=[];
+      p.items.forEach(function(x){
+        var base={id:genId(),text:'',criteria:'',baseline:'',target:'',groupId:'',dept:'',staffId:'',extraStaff:[],dueDate:'',notifyLead:'0',extra:{},recurring:false,done:false,doneDate:'',fulfillment:''};
+        if(x.isHeader){ base.isHeader=true; base.text=x.text; heads++; }
+        else{ base.text=(x.num?(x.num+(/[.)]$/.test(x.num)?' ':'. ')):'')+x.text; base.criteria=x.criteria||''; base.dueDate=x.dueDate||''; base.dept=x.dept||''; base.staffId=x.staffId||''; base.extraStaff=x.extraStaff||[]; base.extra=x.extra||{}; added++; }
+        letter.distItems.push(base);
+      });
+      p.extraCols.forEach(function(c){ if(cols.indexOf(c)===-1)cols.push(c); });
+    }
+    if(added){
+      var order=getColOrder(letter);
+      cols.forEach(function(c){ if(!BASE_COL_DEFS.hasOwnProperty(c)&&order.indexOf(c)===-1)order.push(c); });
+      S.distOpen[letterId]=true;
+      saveData();
+      showToast('Хүснэгтээс '+added+' заалт'+(heads?', '+heads+' бүлэг':'')+' — шалгуур, хугацаа, хариуцагчтай нь буулаа ✓ Шалгаад засна уу.','#059669');
+      render(); return;
+    }
+  }
+  autoSplitLetterText(letterId);
+}
+function autoSplitLetterText(letterId){
   var letter=findLetter(letterId); if(!letter)return;
   var files=letter.files||[];
   if(!files.length){showToast('Файл хавсаргаагүй байна — гараар заалт нэмнэ үү','var(--text-warn)');return;}
