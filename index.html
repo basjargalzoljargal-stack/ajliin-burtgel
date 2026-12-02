@@ -620,7 +620,7 @@ function parseStaffIdValue(v){
   return isNaN(n)?'':n;
 }
 const DEPT_PROFILES={"ДХХ": "Дотоод хяналтын хэлтэс — нэгжүүдийг (аймаг/дүүргийн ШШГ газар, хэлтэс) мэргэжлийн удирдлагаар хангах, өргөдөл гомдлын дагуу гүйцэтгэх баримт бичиг татан хянах, шийдвэр гүйцэтгэгчийн албан даалгавруудыг хянаж хүргүүлэх, нэгжүүдийн хооронд шилжүүлсэн гүйцэтгэх баримт бичгийг хянах. Бүсээр хуваарилагдсан ахлах мэргэжилтнүүдтэй.", "ТДАХ": "Төлөвлөлт, дотоод ажлын хэлтэс — байгууллагын бодлогын баримт бичиг, төлөвлөгөөний хэрэгжилтийг хангуулах, дээд байгууллагаас (МУИХ, ЗГ, Сайд, ШШГЕГ) өгсөн тушаал/шийдвэр/үүрэг/албан даалгаврын хэрэгжилтийг хянах, тайлагнах, сургалт зохион байгуулах, дүн шинжилгээ хийх, хэвлэл мэдээлэл, олон нийттэй харилцах, хүний нөөц (томилгоо, сургалт, ажлын байрны тодорхойлолт), бичиг хэрэг/өргөдөл гомдол хөтлөлт.", "ЦБДШХ": "Цахим бүртгэл, дүн шинжилгээний хэлтэс — цахим бүртгэл, программ хангамж, мэдээллийн аюулгүй байдал, цахим систем ба байгууллага хоорондын хамтын ажиллагаа, хилийн хориг тавих/цуцлах албадлагын арга хэмжээ, нэгдсэн тоо бүртгэл (гүйцэтгэх баримт бичгийн бүртгэл, тайлан мэдээ), мэдээ судалгаа, иргэдийн төлбөрийн лавлагаа.", "САА": "Санхүү, аж ахуйн алба — санхүүгийн тайлан тэнцэл, төлбөрийн данс (мөнгөн орлого зарлагын данс), аж ахуй/барилга байгууламж, харуул хамгаалалт, тогооч, нярав, жолооч зэрэг үйлчилгээ, аж ахуйн үйл ажиллагаа."};
-const STAFF_LIST=[{"id": 1, "rank": "хурандаа", "name": "Хуягийн Оюунболд", "position": "Дотоод хяналтын хэлтсийн дарга", "dept": "ДХХ", "duty": "ДХХ-ийн дарга. Нэгжүүдийг (аймаг/дүүргийн ШШГ газар, хэлтэс) мэргэжлийн удирдлагаар хангах, өргөдөл гомдлын дагуу гүйцэтгэх баримт бичгийг татан хянах, шийдвэр гүйцэтгэгчийн албан даалгаврыг хянаж хүргүүлэх, нэгжүүдийн хооронд шилжүүлсэн гүйцэтгэх баримт бичгийг хянах.", "assignable": true}, {"id": 2, "rank": "дэд хурандаа", "name": "Агаржавын Зая", "position": "Ахлах мэргэжилтэн", "dept": "ДХХ", "duty": "Нэгжүүдийг (аймаг/дүүргийн ШШГ газар, хэлтэс) мэргэжлийн удирдлагаар хангах, өргөдөл гомдлын дагуу гүйцэтгэх баримт бичгийг татан хянах, шийдвэр гүйцэтгэгчийн албан даалгаврыг хянаж хүргүүлэх, нэгжүүдийн хооронд шилжүүлсэн гүйцэтгэх баримт бичгийг хянах.", "assignable": true}, {"id": 3, "rank": "дэд хурандаа", "name": "Норовсамбуугийн Нямжаргал", "position": "Ахлах мэргэжилтэн", "dept": "ДХХ", "duty": "Нэгжүүдийг (аймаг/дүүргийн ШШГ газар, хэлтэс) мэргэжлийн удирдлагаар хангах, өргөдөл гомдлын дагуу гүйцэтгэх баримт бичгийг татан хянах, шийдвэр гүйцэтгэгчийн албан даалгаврыг хянаж хүргүүлэх, нэгжүүдийн хооронд шилжүүлсэн гүйцэтгэх баримт бичгийг хянах.", "assignable": true}, {"id": 4, "rank": "дэд хурандаа", "name": "Баянзулын Даваадорж", "position": "Ахлах мэргэжилтэн /Хангайн бүс/", "dept": "ДХХ", "duty": "Нэгжүүдийг (аймаг/дүүргийн ШШГ газар, хэлтэс) мэргэжлийн удирдлагаар хангах, өргөдөл гомдлын дагуу гүйцэтгэх баримт бичгийг татан хянах, шийдвэр гүйцэтгэгчийн албан даалгаврыг хянаж хүргүүлэх, нэгжүүдийн хооронд шилжүүлсэн гүйцэтгэх баримт бичгийг хянах. (Хангайн бүс хариуцна)", "assignable": true}, {"id": 5, "rank": "дэд хурандаа", "name": "Мангалын Үүлэнсолонго", "position": "Ахлах мэргэжилтэн /Төвийн бүс/", "dept": "ДХХ", "duty": "Нэгжүүдийг (аймаг/дүүргийн ШШГ газар, хэлтэс) мэргэжлийн удирдлагаар хангах, өргөдөл гомдлын дагуу гүйцэтгэх баримт бичгийг татан хянах, шийдвэр гүйцэтгэгчийн албан даалгаврыг хянаж хүргүүлэх, нэгжүүдийн хооронд шилжүүлсэн гүйцэтгэх баримт бичгийг хянах. (Төвийн бүс хариуцна)", "assignable": true}, {"id": 6, "rank": "дэд хурандаа", "name": "Эрдэнэбаатарын Цэнгүүнзул", "position": "Ахлах мэргэжилтэн", "dept": "ДХХ", "duty": "Нэгжүүдийг (аймаг/дүүргийн ШШГ газар, хэлтэс) мэргэжлийн удирдлагаар хангах, өргөдөл гомдлын дагуу гүйцэтгэх баримт бичгийг татан хянах, шийдвэр гүйцэтгэгчийн албан даалгаврыг хянаж хүргүүлэх, нэгжүүдийн хооронд шилжүүлсэн гүйцэтгэх баримт бичгийг хянах.", "assignable": true}, {"id": 7, "rank": "хошууч", "name": "Баатархуягийн Замбага", "position": "Ахлах мэргэжилтэн /БТБГ-ын хүүхдийн тэтгэлэг/", "dept": "ДХХ", "duty": "Нэгжүүдийг (аймаг/дүүргийн ШШГ газар, хэлтэс) мэргэжлийн удирдлагаар хангах, өргөдөл гомдлын дагуу гүйцэтгэх баримт бичгийг татан хянах, шийдвэр гүйцэтгэгчийн албан даалгаврыг хянаж хүргүүлэх, нэгжүүдийн хооронд шилжүүлсэн гүйцэтгэх баримт бичгийг хянах. (БТБГ-ын хүүхдийн тэтгэлэгтэй холбоотой асуудал хариуцна)", "assignable": true}, {"id": 8, "rank": "хошууч", "name": "Энхбаярын Батхишиг", "position": "Ахлах мэргэжилтэн /Зүүн бүс/", "dept": "ДХХ", "duty": "Нэгжүүдийг (аймаг/дүүргийн ШШГ газар, хэлтэс) мэргэжлийн удирдлагаар хангах, өргөдөл гомдлын дагуу гүйцэтгэх баримт бичгийг татан хянах, шийдвэр гүйцэтгэгчийн албан даалгаврыг хянаж хүргүүлэх, нэгжүүдийн хооронд шилжүүлсэн гүйцэтгэх баримт бичгийг хянах. (Зүүн бүс хариуцна)", "assignable": true}, {"id": 9, "rank": "хошууч", "name": "Мөнхсүхийн Золбоо", "position": "Ахлах мэргэжилтэн /Баруун бүс/", "dept": "ДХХ", "duty": "Нэгжүүдийг (аймаг/дүүргийн ШШГ газар, хэлтэс) мэргэжлийн удирдлагаар хангах, өргөдөл гомдлын дагуу гүйцэтгэх баримт бичгийг татан хянах, шийдвэр гүйцэтгэгчийн албан даалгаврыг хянаж хүргүүлэх, нэгжүүдийн хооронд шилжүүлсэн гүйцэтгэх баримт бичгийг хянах. (Баруун бүс хариуцна)", "assignable": true}, {"id": 10, "rank": "дэд хурандаа", "name": "Эрдэнэбатын Алтанцэцэг", "position": "Төлөвлөлт, дотоод ажлын хэлтсийн дарга", "dept": "ТДАХ", "duty": "ТДАХ-ийн дарга. Байгууллагын бодлогын баримт бичиг, төлөвлөгөөний хэрэгжилтийг хангуулах, удирдах дээд байгууллагаас өгсөн тушаал, шийдвэр, үүрэг, албан даалгаврын хэрэгжилтийг хянах, тайлагнах.", "assignable": true}, {"id": 11, "rank": "дэд хурандаа", "name": "Өлзийсайханы Саруултуяа", "position": "Сургалт, дүн шинжилгээ хариуцсан ахлах мэргэжилтэн", "dept": "ТДАХ", "duty": "Сургалт зохион байгуулах, гүйцэтгэлийн үзүүлэлтэд дүн шинжилгээ хийх.", "assignable": true}, {"id": 12, "rank": "хошууч", "name": "Дүүрэнжаргалын Намуун", "position": "Хэвлэл мэдээлэл, дотоод ажил хариуцсан ахлах мэргэжилтэн", "dept": "ТДАХ", "duty": "Хэвлэл мэдээлэл, олон нийттэй харилцах, дотоод ажил хариуцах.", "assignable": true}, {"id": 13, "rank": "хошууч", "name": "Мягмардоржийн Март", "position": "Хүний нөөцийн асуудал хариуцсан ахлах мэргэжилтэн", "dept": "ТДАХ", "duty": "Хүний нөөцийн асуудал (томилгоо, сургалт, ажлын байрны тодорхойлолт) хариуцах.", "assignable": true}, {"id": 14, "rank": "ахмад", "name": "Басжаргалын Золжаргал", "position": "Төлөвлөлт, зохион байгуулалт хариуцсан ахлах мэргэжилтэн", "dept": "ТДАХ", "duty": "Төлөвлөлт, зохион байгуулалт хариуцсан ахлах мэргэжилтэн — байгууллагын бодлогын баримт бичгийн хэрэгжилтийг хангуулах, арга хэмжээ төлөвлөх, зохион байгуулах, дээд байгууллагаас өгсөн үүрэг, албан даалгаврын хэрэгжилтийг хангах, дотоод аюулгүй байдал, цэргийн зохион байгуулалтын хэрэгжилтийг хангах.", "assignable": true}, {"id": 15, "rank": "ахмад", "name": "Мөнхбаатарын Ундрах", "position": "Бичиг хэрэг, өргөдөл гомдол хариуцсан мэргэжилтэн", "dept": "ТДАХ", "duty": "Өргөдөл, гомдол, бичиг хэрэг хөтлөлт хариуцах.", "assignable": true}, {"id": 16, "rank": "хошууч", "name": "Ганбаатарын Азжаргал", "position": "Цахим бүртгэл, дүн шинжилгээний хэлтсийн дарга", "dept": "ЦБДШХ", "duty": "ЦБДШХ-ийн дарга. Цахим бүртгэл, дүн шинжилгээний ажлыг удирдах.", "assignable": true}, {"id": 17, "rank": "дэд хурандаа", "name": "Гансүхийн Жигжид", "position": "Программ хангамж, аюулгүй байдал хариуцсан ахлах мэргэжилтэн", "dept": "ЦБДШХ", "duty": "Программ хангамж, мэдээллийн аюулгүй байдал хариуцах — цахим сан, техник тоног төхөөрөмжийн хэвийн ажиллагааг хангах.", "assignable": true}, {"id": 18, "rank": "дэд хурандаа", "name": "Дорждэрэмийн Гантулга", "position": "Цахим систем, хамтын ажиллагаа хариуцсан ахлах мэргэжилтэн", "dept": "ЦБДШХ", "duty": "Цахим систем, байгууллага хоорондын хамтын ажиллагаа хариуцах, хилийн хориг зэрэг албадлагын арга хэмжээний цахим бүртгэл хөтлөх.", "assignable": true}, {"id": 19, "rank": "дэд хурандаа", "name": "Батчулууны Золзаяа", "position": "Хилийн хориг хариуцсан ахлах мэргэжилтэн", "dept": "ЦБДШХ", "duty": "Хилийн хориг тавих, цуцлах албадлагын арга хэмжээ хариуцах.", "assignable": true}, {"id": 20, "rank": "хошууч", "name": "Цэвээний Удвал", "position": "Нэгдсэн тоо бүртгэл хариуцсан мэргэжилтэн", "dept": "ЦБДШХ", "duty": "Нэгдсэн тоо бүртгэл (гүйцэтгэх баримт бичгийн бүртгэл, тайлан мэдээ) хариуцах.", "assignable": true}, {"id": 21, "rank": "хошууч", "name": "Энхбаатарын Ганчимэг", "position": "Мэдээ, судалгаа хариуцсан ахлах мэргэжилтэн", "dept": "ЦБДШХ", "duty": "Мэдээ, судалгаа хариуцах.", "assignable": true}, {"id": 22, "rank": "ахлах дэслэгч", "name": "Заяабаатарын Номин-Эрдэнэ", "position": "Төлбөрийн лавлагаа хариуцсан мэргэжилтэн", "dept": "ЦБДШХ", "duty": "Төлбөрийн лавлагаа (иргэдийн лавлагаа хүсэлт) хариуцах.", "assignable": true}, {"id": 23, "rank": "хошууч", "name": "Дагвадоржийн Оджаргал", "position": "Ахлах нягтлан бодогч", "dept": "САА", "duty": "Ахлах нягтлан бодогч — санхүүгийн бүх тайлан тэнцэл хариуцах.", "assignable": true}, {"id": 24, "rank": "ахмад", "name": "Аюурзанын Лутсүх", "position": "Аж ахуйн ажилтан", "dept": "САА", "duty": "Аж ахуй, барилга байгууламжийн асуудал хариуцах.", "assignable": true}, {"id": 25, "rank": "ахлах дэслэгч", "name": "Буянтогтохын Болорцэцэг", "position": "Төлбөрийн данс хариуцсан нягтлан бодогч", "dept": "САА", "duty": "Төлбөрийн данс, гүйцэтгэх баримт бичгийн мөнгөн орлого зарлагын данс хариуцах нягтлан бодогч.", "assignable": true}, {"id": 26, "rank": "ахлах ахлагч", "name": "Бадарчийн Жавхланбаяр", "position": "Харуул хамгаалалтын ажилтан", "dept": "САА", "duty": "Харуул хамгаалалт.", "assignable": true}, {"id": 27, "rank": "ахлах ахлагч", "name": "Чадраабал Бадамзул", "position": "Харуул хамгаалалтын ажилтан", "dept": "САА", "duty": "Харуул хамгаалалт.", "assignable": true}, {"id": 28, "rank": "ахлах ахлагч", "name": "Эрдэнэбатын Норовцэрэн", "position": "Харуул хамгаалалтын ажилтан", "dept": "САА", "duty": "Харуул хамгаалалт.", "assignable": true}, {"id": 29, "rank": "ахлагч", "name": "Алтангэрэлийн Нандинцэцэг", "position": "Тогооч", "dept": "САА", "duty": "Тогооч.", "assignable": true}, {"id": 30, "rank": "дэд ахлагч", "name": "Оюунбат Ариунтунгалаг", "position": "Нярав", "dept": "САА", "duty": "Нярав.", "assignable": true}, {"id": 31, "rank": "дэд ахлагч", "name": "Алтангэрэлийн Сумъяабазар", "position": "Жолооч", "dept": "САА", "duty": "Жолооч.", "assignable": true}, {"id": 32, "rank": "дэд хурандаа", "name": "Дашдоржийн Баасансүрэн", "position": "Ахлах мэргэжилтэн", "dept": "ДХХ", "duty": "Нэгжүүдийг (аймаг/дүүргийн ШШГ газар, хэлтэс) мэргэжлийн удирдлагаар хангах, өргөдөл гомдлын дагуу гүйцэтгэх баримт бичгийг татан хянах, шийдвэр гүйцэтгэгчийн албан даалгаврыг хянаж хүргүүлэх, нэгжүүдийн хооронд шилжүүлсэн гүйцэтгэх баримт бичгийг хянах.", "assignable": true}, {"id": 33, "rank": "хошууч", "name": "Г.Алтансувд", "position": "Ахлах мэргэжилтэн", "dept": "ДХХ", "duty": "Нэгжүүдийг (аймаг/дүүргийн ШШГ газар, хэлтэс) мэргэжлийн удирдлагаар хангах, өргөдөл гомдлын дагуу гүйцэтгэх баримт бичгийг татан хянах, шийдвэр гүйцэтгэгчийн албан даалгаврыг хянаж хүргүүлэх, нэгжүүдийн хооронд шилжүүлсэн гүйцэтгэх баримт бичгийг хянах.", "assignable": true}, {"id": 34, "rank": "хошууч", "name": "Мөнхбаатарын Нарантунгалаг", "position": "Ахлах мэргэжилтэн", "dept": "ДХХ", "duty": "Нэгжүүдийг (аймаг/дүүргийн ШШГ газар, хэлтэс) мэргэжлийн удирдлагаар хангах, өргөдөл гомдлын дагуу гүйцэтгэх баримт бичгийг татан хянах, шийдвэр гүйцэтгэгчийн албан даалгаврыг хянаж хүргүүлэх, нэгжүүдийн хооронд шилжүүлсэн гүйцэтгэх баримт бичгийг хянах.", "assignable": true}, {"id": 35, "rank": "энгийн", "name": "Э.Баярмаа", "position": "Үйлчлэгч", "dept": "Бусад", "duty": "Үйлчлэгч — ажлын хуваарилалтад тооцохгүй.", "assignable": false}];
+const STAFF_LIST=[]; // v165: нууцлалын үүднээс кодонд хадгалахгүй — серверээс нэвтэрсний дараа ирнэ
 
 const REPORT_ROLE_LABELS={
   head:'Хэлтсийн дарга (хяналт)',
@@ -845,7 +845,7 @@ function filteredPlanItems(){
 function renderPlanFilters(){
   const cats=[...new Set(PLAN_META.map(p=>p.cat))];
   const deptGroups={};
-  STAFF_LIST.forEach(s=>{(deptGroups[s.dept]=deptGroups[s.dept]||[]).push(s);});
+  (S.data.staff||[]).forEach(s=>{(deptGroups[s.dept]=deptGroups[s.dept]||[]).push(s);});
   const staffOpts=Object.keys(deptGroups).map(dk=>'<optgroup label="'+esc(DEPT_NAMES[dk]||dk)+'">'+deptGroups[dk].map(s=>'<option value="'+s.id+'"'+(S.planFilterStaff==String(s.id)?' selected':'')+'>'+esc(s.rank+' '+s.name)+'</option>').join('')+'</optgroup>').join('');
   return `<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:14px">
     <select onchange="S.planFilterCat=this.value;render()" style="width:auto;min-width:200px">
@@ -884,7 +884,7 @@ function renderPlanTable(){
       <td style="padding:8px 6px">
         <select onchange="assignPlanStaff(${it.id},this.value)" style="font-size:11.5px;padding:4px 6px;width:auto;min-width:150px">
           <option value="">— Сонгох —</option>
-          ${STAFF_LIST.map(s=>`<option value="${s.id}"${tr.staffId===s.id?' selected':''}>${esc(s.name)}</option>`).join('')}
+          ${(S.data.staff||[]).map(s=>`<option value="${s.id}"${tr.staffId===s.id?' selected':''}>${esc(s.name)}</option>`).join('')}
         </select>
       </td>
       <td style="padding:8px 6px">${fulfBadge}</td>
@@ -973,7 +973,7 @@ function openPlanModal(id){
       <label style="display:flex;align-items:center;gap:6px;font-size:13px;cursor:pointer"><input type="checkbox" ${tr.done?'checked':''} onchange="togglePlanDone(${id});openPlanModal(${id})"> Биелсэн гэж тэмдэглэх</label>
       <select onchange="assignPlanStaff(${id},this.value);openPlanModal(${id})" style="width:auto;min-width:200px;font-size:13px">
         <option value="">Хариуцах алба хаагч — Сонгох</option>
-        ${STAFF_LIST.map(s=>`<option value="${s.id}"${tr.staffId===s.id?' selected':''}>${esc(s.rank+' '+s.name+' — '+s.position)}</option>`).join('')}
+        ${(S.data.staff||[]).map(s=>`<option value="${s.id}"${tr.staffId===s.id?' selected':''}>${esc(s.rank+' '+s.name+' — '+s.position)}</option>`).join('')}
       </select>
     </div>
     <button class="btn btn-g" style="width:100%" onclick="closeModal()">Хаах</button>
@@ -1863,6 +1863,69 @@ const SUPABASE_URL = 'https://gifyqjembnabopbztmhf.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_xNwt84pkAcRSHs4u3c2AIQ_U6Ze6VlS';
 let sbClient = null;
 S._sbConnected = false;
+// ── v165: НЭВТРЭЛТИЙГ СЕРВЕРЭЭР ШАЛГАХ ─────────────────────────────────────────
+// Өмнө нь бүх өгөгдөл (ПИН код, Admin нууц үг ч мөн) нэвтрэхээс ӨМНӨ хөтөч рүү татагдаж, кодыг хөтөч
+// дотор шалгадаг байсан тул хэн ч бүх мэдээллийг харах боломжтой байв. Одоо: код сервер дээр хэшлэгдэж
+// хадгалагдана, сервер шалгаад түр түлхүүр (session) өгнө, өгөгдөл зөвхөн тэр түлхүүртэй хүсэлтэд л ирнэ.
+var AJL_SESSION_KEY='ajl_session';
+function getSessionToken(){try{return localStorage.getItem(AJL_SESSION_KEY)||'';}catch(e){return '';}}
+function setSessionToken(t){try{if(t)localStorage.setItem(AJL_SESSION_KEY,t);else localStorage.removeItem(AJL_SESSION_KEY);}catch(e){}}
+var _sbPublic=null;
+function sbPublicClient(){
+  if(!_sbPublic&&window.supabase&&window.supabase.createClient){
+    _sbPublic=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY,{auth:{persistSession:false,autoRefreshToken:false}});
+  }
+  return _sbPublic;
+}
+function makeSessionClient(token){
+  if(!window.supabase||!window.supabase.createClient||!token)return null;
+  return window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY,{auth:{persistSession:false,autoRefreshToken:false},global:{headers:{'x-ajl-session':token}}});
+}
+async function loadLoginStaff(){
+  var c=sbPublicClient(); if(!c)return;
+  try{
+    var r=await c.rpc('ajl_staff_list');
+    if(!r.error&&Array.isArray(r.data)){S.loginStaff=r.data;if(!S.currentUser)render();}
+  }catch(e){}
+}
+function loginErrorText(res,isAdmin){
+  if(!res)return 'Сервертэй холбогдож чадсангүй. Интернэтээ шалгана уу.';
+  if(res.error==='locked')return 'Олон удаа буруу оруулсан тул '+(res.minutes||15)+' минут түр түгжигдлээ.';
+  if(res.error==='noadmin')return 'Admin эрхтэй ажилтан бүртгэгдээгүй байна';
+  return isAdmin?'Нууц үг буруу байна':'Код буруу байна';
+}
+async function startSession(token,staffId,isAdminLogin){
+  setSessionToken(token);
+  sbClient=makeSessionClient(token);
+  S.currentUser=String(staffId);
+  S.staffFilter=isAdminLogin?'':String(staffId);
+  S.loginError=null;S.adminLoginError=null;S.loginShowAdmin=false;S.reportDocKey=null;
+  try{localStorage.setItem('ajl_login_uid',S.currentUser);}catch(e){}
+  // v165: шууд холбоос — жиш. .../ajliin-burtgel/#biyelelt нь нэвтэрсний дараа тэр хэсгийг шууд нээнэ
+  try{var _h=decodeURIComponent((location.hash||'').slice(1));if(_h&&NAVS.some(function(n){return n.id===_h;}))S.tab=_h;}catch(e){}
+  S._sessionChecking=false;
+  render();
+  await initSupabase();
+}
+// Сайт нээгдэхэд: хадгалсан түлхүүр хүчинтэй эсэхийг сервераас асууна
+async function restoreSession(){
+  var t=getSessionToken();
+  if(!t){S._sessionChecking=false;render();return;}
+  S._sessionChecking=true;render();
+  var c=makeSessionClient(t);
+  try{
+    var r=c?await c.rpc('ajl_whoami'):null;
+    if(r&&!r.error&&r.data){await startSession(t,r.data,false);return;}
+    if(r&&!r.error&&!r.data){setSessionToken('');}
+  }catch(e){}
+  S._sessionChecking=false;render();
+}
+function sessionExpired(){
+  setSessionToken('');sbClient=null;S._sbConnected=false;
+  S.currentUser=null;S.staffFilter='';
+  S.loginError='Нэвтрэлтийн хугацаа дууссан байна. Дахин нэвтэрнэ үү.';
+  updateSbStatus();render();
+}
 S._sbLastUpdatedAt = null; // сервэрт ХАМГИЙН СҮҮЛД мэдэгдэж байсан updated_at — зөрчил илрүүлэхэд ашиглана
 
 function hasRealContent(d){
@@ -1877,11 +1940,6 @@ function updateSbStatus(){
   else el.innerHTML='<i class="ti ti-server-off" style="color:var(--text-danger);font-size:11px"></i> Серверт холбогдоогүй (зөвхөн локал)';
 }
 async function initSupabase(){
-  try{
-    if(window.supabase && window.supabase.createClient){
-      sbClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-    }
-  }catch(e){}
   if(!sbClient){ S._sbConnected=false; updateSbStatus(); return; }
   try{
     var res = await sbClient.from('app_data').select('data,updated_at').eq('id','main').maybeSingle();
@@ -1924,7 +1982,6 @@ function applyServerData(data, updatedAt){
   if(!S.data.removedDocNums)S.data.removedDocNums=[];
   if(!S.data.customDocs)S.data.customDocs=[];
   if(!S.data.catOrder)S.data.catOrder=DEFAULT_CAT_ORDER.slice();
-  if(!S.data.adminPassword)S.data.adminPassword='admin2026';
   ensureDefaultAdmin();
   S._sbLastUpdatedAt = updatedAt;
   try{
@@ -1981,6 +2038,7 @@ async function doPushToSupabaseNow(){
       // Эхлээд серверийг дахин уншиж, бидний оруулах гэсэн агуулга аль хэдийн тэнд байгаа эсэхийг шалгая.
       try{
         var fresh = await sbClient.from('app_data').select('data,updated_at').eq('id','main').maybeSingle();
+        if(fresh && !fresh.error && !fresh.data){ sessionExpired(); return false; }
         if(fresh && fresh.data && JSON.stringify(fresh.data.data)===JSON.stringify(payload)){
           // Сервэр дээр аль хэдийн яг ЭНЭ агуулга бичигдсэн байна (өөрийн өмнөх push амжилттай очсон,
           // зөвхөн бидний хуучин updated_at хоцорсон) — жинхэнэ зөрчил биш, чимээгүй sync хийгээд гарна.
@@ -2003,11 +2061,22 @@ async function doPushToSupabaseNow(){
 }
 function subscribeSupabaseRealtime(){
   if(!sbClient) return;
+  if(S._stampTimer) clearInterval(S._stampTimer);
+  S._stampTimer=setInterval(async function(){
+    if(!sbClient||document.hidden||S._pushInFlight) return;
+    try{
+      var r=await sbClient.rpc('ajl_main_stamp');
+      if(r.error) return;
+      if(r.data===null){ sessionExpired(); return; }
+      onServerStamp({updated_at:r.data});
+    }catch(e){}
+  },20000);
+}
+function onServerStamp(newRow){
   try{
-    sbClient.channel('app_data_changes')
-      .on('postgres_changes', {event:'UPDATE', schema:'public', table:'app_data', filter:'id=eq.main'}, function(payload){
-        var newRow = payload.new;
+      (function(){
         if(!newRow) return;
+        if(S._sbLastUpdatedAt && new Date(newRow.updated_at).getTime()===new Date(S._sbLastUpdatedAt).getTime()) return;
         if(newRow.updated_at === S._sbLastUpdatedAt) return; // энэ tab өөрөө хийсэн өөрчлөлт — зүгээр
         if(Date.now() < S._pushGraceUntil){
           // Сая (сүүлийн хэдэн секундэд) энэ tab өөрөө push хийсэн — энэ realtime мэдэгдэл яг тэрний тухай
@@ -2017,8 +2086,7 @@ function subscribeSupabaseRealtime(){
           return;
         }
         showStaleTabBanner('server');
-      })
-      .subscribe();
+      })();
   }catch(e){}
 }
 window.addEventListener('online', function(){
@@ -5442,7 +5510,7 @@ function staffFormHtml(){
     +'<div class="fmb"><label class="fl">Хэлтэс</label><select id="sf_dept">'+deptOpts.map(function(d){return '<option value="'+d+'"'+(f.dept===d?' selected':'')+'>'+d+'</option>';}).join('')+'</select></div>'
     +'<div class="fmb fcol2"><label class="fl">Үүрэг / чиг үүрэг</label><textarea id="sf_duty" rows="3">'+esc(f.duty||'')+'</textarea></div>'
     +'<div class="fmb"><label class="fl">Ажлын хуваарилалтад тооцох уу</label><select id="sf_assignable"><option value="true"'+(f.assignable!==false?' selected':'')+'>Тийм</option><option value="false"'+(f.assignable===false?' selected':'')+'>Үгүй</option></select></div>'
-    +'<div class="fmb"><label class="fl">Нэвтрэх код (PIN)</label><input id="sf_pin" value="'+esc(f.pin||'')+'" placeholder="4 оронтой код"></div>'
+    +'<div class="fmb"><label class="fl">Нэвтрэх код (PIN)</label><input id="sf_pin" type="password" value="" placeholder="Шинэ код (хоосон бол өөрчлөхгүй)" autocomplete="new-password"></div>'
     +'<div class="fmb"><label class="fl">Имэйл (мэдэгдэл авахын тулд, заавал биш)</label><input id="sf_email" type="email" value="'+esc(f.email||'')+'" placeholder="ажилтан@example.mn"></div>'
     +'<div class="fmb fcol2"><label class="fl">7 хоногийн тайлангийн маягт</label><select id="sf_reportrole"><option value=""'+(!f.reportRole?' selected':'')+'>— Сонгоогүй (ерөнхий текст) —</option>'+Object.keys(REPORT_ROLE_LABELS).map(function(rk){return '<option value="'+rk+'"'+(f.reportRole===rk?' selected':'')+'>'+esc(REPORT_ROLE_LABELS[rk])+'</option>';}).join('')+'</select></div>'
     +'<div class="fmb fcol2" style="display:flex;gap:18px;flex-wrap:wrap;padding-top:6px;border-top:.5px dashed var(--border)"><label style="font-size:13px;display:flex;align-items:center;gap:6px"><input type="checkbox" id="sf_isadmin" '+(f.isAdmin?'checked':'')+'> Админ эрхтэй (Хяналтад бүх заалтыг чөлөөтэй засах)</label><label style="font-size:13px;display:flex;align-items:center;gap:6px"><input type="checkbox" id="sf_isdepthead" '+(f.isDeptHead?'checked':'')+'> Хэлтсийн даргын эрхтэй (өөрийн хэлтсийн заалтын хариуцагчийг сольж болно)</label></div>'
@@ -5470,7 +5538,6 @@ function saveStaffForm(){
     assignable:document.getElementById('sf_assignable').value==='true'
   };
   var _pinVal=document.getElementById('sf_pin').value.trim();
-  if(_pinVal)rec.pin=_pinVal;
   var _emailEl=document.getElementById('sf_email');
   rec.email=_emailEl?_emailEl.value.trim().toLowerCase():'';
   var _rrEl=document.getElementById('sf_reportrole');
@@ -5487,8 +5554,15 @@ function saveStaffForm(){
     rec.id=maxId+1;
     S.data.staff.push(rec);
   }
-  S.data.staff.forEach(function(s){if(!s.pin)s.pin=String(s.id).padStart(4,'0');});
+  var _pinStaffId=S.staffEditId||rec.id;
   saveData();S.showStaffForm=false;S.staffEditId=null;
+  if(_pinVal){
+    if(_pinVal.length<4){showToast('Код дор хаяж 4 оронтой байх ёстой — код солигдсонгүй','var(--text-danger)');}
+    else if(sbClient){sbClient.rpc('ajl_admin_set_pin',{p_staff:String(_pinStaffId),p_pin:_pinVal}).then(function(r){
+      var ok=r&&!r.error&&r.data&&r.data.ok;
+      showToast(ok?'Нэвтрэх код тохирууллаа ✓':'Код тохируулахад алдаа гарлаа (Admin эрх шаардлагатай)',ok?'#059669':'var(--text-danger)');
+    });}
+  }
   showToast('Хадгалагдлаа ✓','#059669');render();
 }
 // ── ИРСЭН БИЧГИЙН САНАЛ / ТЭМДЭГЛЭЛ (сонголтоор) ─────────────────────────────
@@ -5842,11 +5916,8 @@ if(!S.data.directives)S.data.directives=[];
 if(!S.data.lawlib)S.data.lawlib=[];
 if(!S.data.comments)S.data.comments=[];
 if(!S.data.catOrder)S.data.catOrder=DEFAULT_CAT_ORDER.slice();
-if(!S.data.adminPassword)S.data.adminPassword='admin2026';
 ensureDefaultAdmin();
-S.data.staff.forEach(function(s){if(!s.pin)s.pin=String(s.id).padStart(4,'0');});
 S.currentUser=null;
-try{var _savedUid=localStorage.getItem('ajl_login_uid');if(_savedUid&&S.data.staff.some(function(s){return String(s.id)===String(_savedUid);}))S.currentUser=_savedUid;}catch(e){}
 if(S.currentUser)S.staffFilter=S.currentUser;
 S.weekOffset=0;S.loginError=null;
 if(!S.data.legacyItems){
@@ -6043,7 +6114,8 @@ function acceptReport(idx,repsJson){
 
 // ── НЭВТРЭХ (LOGIN) ──────────────────────────────────────────────────────────
 function renderLoginGate(){
-  var staffList=(S.data.staff||STAFF_LIST).slice();
+  if(S._sessionChecking)return '<div class="login-card"><div class="login-ic"><i class="ti ti-loader-2"></i></div><h2>Ажлын бүртгэл</h2><div class="login-sub">Нэвтрэлтийг шалгаж байна…</div></div>';
+  var staffList=(S.loginStaff||[]).slice();
   var deptOrder=['ДХХ','ТДАХ','ЦБДШХ','САА'];
   var byDept={};
   staffList.forEach(function(s){
@@ -6075,7 +6147,7 @@ function renderLoginGate(){
     +err
     +'<label class="fl">Нэр</label><select id="lg_name">'+opts+'</select>'
     +'<label class="fl">Код (PIN)</label><input id="lg_pin" type="password" inputmode="numeric" maxlength="8" placeholder="••••" onkeydown="if(event.key===\'Enter\')attemptLogin()">'
-    +'<button class="btn btn-p" style="width:100%;justify-content:center" onclick="attemptLogin()"><i class="ti ti-login"></i> Нэвтрэх</button>'
+    +'<button class="btn btn-p" style="width:100%;justify-content:center" onclick="attemptLogin()"'+(S._loginBusy?' disabled':'')+'><i class="ti ti-login"></i> '+(S._loginBusy?'Шалгаж байна…':'Нэвтрэх')+'</button>'
     +'<div class="login-divider"><span>эсвэл</span></div>'
     +'<button class="btn" style="width:100%;justify-content:center;background:var(--bg-pill-active);color:var(--text);border:1px solid var(--border2)" onclick="toggleAdminLogin()"><i class="ti ti-shield-lock"></i> Admin нэвтрэх</button>'
     +adminBox
@@ -6091,29 +6163,38 @@ function attemptAdminLogin(){
   var pwEl=document.getElementById('lg_admin_pw');
   var pw=pwEl?pwEl.value.trim():'';
   if(!pw){S.adminLoginError='Нууц үгээ оруулна уу';render();return;}
-  if(String(pw)!==String(S.data.adminPassword||'ШГА2026')){S.adminLoginError='Нууц үг буруу байна';render();return;}
-  var staffList=(S.data.staff||STAFF_LIST);
-  var admin=staffList.find(function(s){return s.isAdmin;});
-  if(!admin){S.adminLoginError='Admin эрхтэй ажилтан бүртгэгдээгүй байна';render();return;}
-  S.currentUser=String(admin.id);S.staffFilter='';S.loginError=null;S.adminLoginError=null;S.loginShowAdmin=false;S.reportDocKey=null;
-  try{localStorage.setItem('ajl_login_uid',S.currentUser);}catch(e){}
-  render();
+  var c=sbPublicClient();
+  if(!c){S.adminLoginError=loginErrorText(null,true);render();return;}
+  c.rpc('ajl_admin_login',{p_pw:pw}).then(function(r){
+    var res=(r&&!r.error)?r.data:null;
+    if(!res||!res.ok){S.adminLoginError=loginErrorText(res,true);render();return;}
+    startSession(res.token,res.staff_id,true);
+  }).catch(function(){S.adminLoginError=loginErrorText(null,true);render();});
 }
 function attemptLogin(){
   var nameEl=document.getElementById('lg_name'),pinEl=document.getElementById('lg_pin');
   var uid=nameEl?nameEl.value:'';
   var pin=pinEl?pinEl.value.trim():'';
   if(!uid){S.loginError='Нэрээ сонгоно уу';render();return;}
-  var s=(S.data.staff||STAFF_LIST).find(function(x){return String(x.id)===String(uid);});
-  if(!s||String(s.pin)!==String(pin)){S.loginError='Код буруу байна';render();return;}
-  S.currentUser=String(s.id);S.staffFilter=String(s.id);S.loginError=null;S.reportDocKey=null;
-  try{localStorage.setItem('ajl_login_uid',S.currentUser);}catch(e){}
-  render();
+  if(!pin){S.loginError='Кодоо оруулна уу';render();return;}
+  var c=sbPublicClient();
+  if(!c){S.loginError=loginErrorText(null,false);render();return;}
+  S._loginBusy=true;render();
+  c.rpc('ajl_login',{p_staff:String(uid),p_pin:pin}).then(function(r){
+    S._loginBusy=false;
+    var res=(r&&!r.error)?r.data:null;
+    if(!res||!res.ok){S.loginError=loginErrorText(res,false);render();return;}
+    startSession(res.token,res.staff_id,false);
+  }).catch(function(){S._loginBusy=false;S.loginError=loginErrorText(null,false);render();});
 }
 function logout(){
+  var c=sbClient;
+  if(c){try{c.rpc('ajl_logout').then(function(){},function(){});}catch(e){}}
+  if(S._stampTimer){clearInterval(S._stampTimer);S._stampTimer=null;}
+  setSessionToken('');sbClient=null;S._sbConnected=false;
   S.currentUser=null;S.staffFilter='';S.reportDocKey=null;
   try{localStorage.removeItem('ajl_login_uid');}catch(e){}
-  render();
+  updateSbStatus();render();loadLoginStaff();
 }
 // v146: хэрэглэгч өөрөө нэвтрэх кодоо (PIN) солих боломж — Админ анхны кодыг тохируулна,
 // дараа нь хэрэглэгч бүр өөрийн кодоо энд ирж солино.
@@ -6134,13 +6215,15 @@ function submitChangePin(){
   var new1=(document.getElementById('pin_new1')||{}).value||'';
   var new2=(document.getElementById('pin_new2')||{}).value||'';
   var errEl=document.getElementById('pin_err');
-  if(String(me.pin)!==String(oldV)){if(errEl)errEl.textContent='Одоогийн код буруу байна';return;}
   if(!new1||new1.trim().length<4){if(errEl)errEl.textContent='Шинэ код дор хаяж 4 оронтой байх ёстой';return;}
   if(new1!==new2){if(errEl)errEl.textContent='Шинэ код таарахгүй байна';return;}
-  me.pin=new1.trim();
-  saveData();
-  closeModal();
-  showToast('Нэвтрэх код амжилттай солигдлоо ✓','#059669');
+  if(!sbClient){if(errEl)errEl.textContent='Сервертэй холбогдоогүй байна';return;}
+  sbClient.rpc('ajl_change_pin',{p_old:oldV,p_new:new1.trim()}).then(function(r){
+    var res=(r&&!r.error)?r.data:null;
+    if(!res||!res.ok){if(errEl)errEl.textContent=(res&&res.error==='bad')?'Одоогийн код буруу байна':'Солиход алдаа гарлаа';return;}
+    closeModal();
+    showToast('Нэвтрэх код амжилттай солигдлоо ✓','#059669');
+  }).catch(function(){if(errEl)errEl.textContent='Сервертэй холбогдож чадсангүй';});
 }
 
 // ── 7 ХОНОГ / ӨДӨР ТУТМЫН БИЕЛЭЛТ ────────────────────────────────────────────
@@ -7617,7 +7700,7 @@ function openSettings(){
     ${canFullyEditItem()?(`<hr style="border:none;border-top:.5px solid var(--border-row);margin:16px 0">
     <h3 style="margin-bottom:8px"><i class="ti ti-shield-lock" style="color:var(--accent-cyan);margin-right:6px"></i>Admin нэвтрэх нууц үг</h3>
     <p>Нэвтрэх хэсэгт "Admin нэвтрэх" товчоор орох нууц үг. Зөвхөн admin эрхтэй ажилтан эндээс солих боломжтой.</p>
-    <div class="fmb"><label class="fl">Шинэ Admin нууц үг</label><input id="admin-pw-inp" type="text" value="${esc(S.data.adminPassword||'ШГА2026')}" placeholder="Admin нууц үг"></div>
+    <div class="fmb"><label class="fl">Шинэ Admin нууц үг</label><input id="admin-pw-inp" type="password" value="" placeholder="Шинэ нууц үг (6+ тэмдэгт)" autocomplete="new-password"></div>
     <button class="btn btn-p" onclick="saveAdminPassword()"><i class="ti ti-check"></i>Admin нууц үг хадгалах</button>`):''}
   </div></div>`;
 }
@@ -7625,11 +7708,13 @@ function saveAdminPassword(){
   if(!canFullyEditItem())return;
   var el=document.getElementById('admin-pw-inp');
   var v=el?el.value.trim():'';
-  if(!v){showToast('Нууц үг хоосон байж болохгүй','var(--text-danger)');return;}
-  S.data.adminPassword=v;
-  saveData();
-  closeModal();
-  showToast('Admin нууц үг хадгалагдлаа ✓','#059669');
+  if(!v||v.length<6){showToast('Нууц үг дор хаяж 6 тэмдэгт байх ёстой','var(--text-danger)');return;}
+  if(!sbClient){showToast('Сервертэй холбогдоогүй байна','var(--text-danger)');return;}
+  sbClient.rpc('ajl_admin_set_password',{p_pw:v}).then(function(r){
+    var ok=r&&!r.error&&r.data&&r.data.ok;
+    if(ok)closeModal();
+    showToast(ok?'Admin нууц үг хадгалагдлаа ✓':'Хадгалахад алдаа гарлаа',ok?'#059669':'var(--text-danger)');
+  });
 }
 function saveApiKey(){const v=document.getElementById('api-key-inp').value.trim();setApiKey(v);closeModal();showToast('API түлхүүр хадгалагдлаа ✓','#059669');}
 function closeModal(){document.getElementById('modal').innerHTML='';}
@@ -9965,8 +10050,10 @@ if('serviceWorker' in navigator){
   });
 }
 initDrive();
-initSupabase();
+S._sessionChecking=!!getSessionToken();
 render();
+loadLoginStaff();
+restoreSession();
 </script>
 </body>
 </html>
