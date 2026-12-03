@@ -1,8 +1,8 @@
-// Ажлын бүртгэл — Service Worker (v168)
+// Ажлын бүртгэл — Service Worker (v169)
 // Стратеги: NETWORK-FIRST, зөвхөн same-origin GET хүсэлтэд.
 // Supabase/CDN зэрэг cross-origin хүсэлтийг огт хөндөхгүй (шууд network руу дамжуулна).
 
-const CACHE_NAME = 'ajliin-burtgel-shell-v168';
+const CACHE_NAME = 'ajliin-burtgel-shell-v169';
 const SHELL_FILES = [
   './index.html',
   './manifest.json',
