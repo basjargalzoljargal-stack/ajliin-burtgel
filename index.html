@@ -500,6 +500,7 @@ body:has(#test-note) nav,body:has(#test-note) main,body:has(#test-note) #loginGa
   .mob-band{display:flex;position:fixed;top:0;left:0;right:0;z-index:90;height:calc(54px + env(safe-area-inset-top,0px));padding:env(safe-area-inset-top,0px) 16px 0 62px;align-items:center;font-size:16px;background:#12264A;color:#fff;border-bottom:2px solid #B08D3C}
   nav{position:fixed;top:0;left:0;z-index:1000;transform:translateX(-100%);transition:transform .22s ease;box-shadow:var(--shadow-lg)}
   nav.mobile-open{transform:translateX(0)}
+  nav:not(.mobile-open){box-shadow:none}
   .mobile-nav-backdrop.active{display:block}
   main{position:fixed;left:0;right:0;bottom:0;top:calc(54px + env(safe-area-inset-top,0px));overflow-y:auto}
   .page{padding:16px}
