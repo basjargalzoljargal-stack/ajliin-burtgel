@@ -26,6 +26,12 @@ if(AJL_TEST)(function(){
   var xo=XMLHttpRequest.prototype.open;
   XMLHttpRequest.prototype.open=function(m){if(!/^(GET|HEAD)$/i.test(m)){window.testBlocked();throw new Error('Туршилтын хуулбар: хадгалахгүй');}return xo.apply(this,arguments);};
   navigator.sendBeacon=function(){return false;};
+  // Тусдаа «7 хоногийн биелэлт» систем туршилтын хуулбаргүй: тийш гарах товч эхлээд асууна
+  var wo=window.open;
+  window.open=function(u){
+    if(/\/weekly-report\//.test(String(u))&&!window.confirm('Энэ товч туршилтын хуулбар биш, жинхэнэ 7 хоногийн биелэлтийн систем рүү орно. Тэнд оруулсан мэдээлэл хадгалагдана.\n\nНээх үү?'))return null;
+    return wo.apply(this,arguments);
+  };
   document.addEventListener('DOMContentLoaded',function(){
     document.title='ТУРШИЛТ · '+document.title;
     var b=document.createElement('div');b.id='test-note';b.textContent='ТУРШИЛТ: энд хийсэн өөрчлөлт хадгалагдахгүй';document.body.appendChild(b);
@@ -2058,7 +2064,7 @@ async function startSession(token,staffId,isAdminLogin){
   S.loginError=null;S.adminLoginError=null;S.loginShowAdmin=false;S.reportDocKey=null;
   try{localStorage.setItem('ajl_login_uid',S.currentUser);}catch(e){}
   // v165: шууд холбоос — жиш. .../ajliin-burtgel/#biyelelt нь нэвтэрсний дараа тэр хэсгийг шууд нээнэ
-  try{var _h=decodeURIComponent((location.hash||'').slice(1));if(_h==='biyelelt'){location.replace(WEEKLY_REPORT_URL);}else if(_h&&NAVS.some(function(n){return n.id===_h;}))S.tab=_h;}catch(e){}
+  try{var _h=decodeURIComponent((location.hash||'').slice(1));if(_h==='biyelelt'){if(!AJL_TEST)location.replace(WEEKLY_REPORT_URL);}else if(_h&&NAVS.some(function(n){return n.id===_h;}))S.tab=_h;}catch(e){}
   S._sessionChecking=false;
   render();
   await initSupabase();
